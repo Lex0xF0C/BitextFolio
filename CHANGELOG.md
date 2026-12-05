@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-05
 
+- Added `.github/workflows/test.yml`: runs `node --test tests/*.test.js` on Node 20/22 for pushes to `main` and pull requests. Test-only; no build or deploy step (P6). Owner approved test-only Actions on 2026-12-05.
+
 - Fixed glossary/TM matching misses: possessives and typographic apostrophes, hyphen/space compounds (`log-in` ⇔ `log in`), more irregular forms, British/American spelling folding, half-width kana with dakuten, decomposed dakuten, spaces next to Japanese, and サ変動詞 conjugations (`対応する` ⇒ `対応した`). Japanese term/text normalization now share one implementation. See `docs/decisions.md`.
 
 ## 2026-11-22
