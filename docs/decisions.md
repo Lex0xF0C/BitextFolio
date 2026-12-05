@@ -4,6 +4,21 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-05 — Glossary / TM matching robustness (`js/core/glossary.js`)
+
+- **Decision**: fix cases where registered terms were silently not matched (which then produced a false "登録訳語が未検出" warning):
+  1. EN tokenizer folds typographic apostrophes/dashes and full-width alphanumerics to ASCII (length-preserving, so offsets stay valid). Previously `user’s` matched `user` but `user's` did not.
+  2. Possessive stems (`user's`, `users'`), more irregular forms (`made`, `chose`, `mice`, ...), and rule-based British/American folding (`organisation`/`organization`, `analyse`/`analyze`, `colour`/`color`, `centre`/`center`).
+  3. Hyphenated words are split into tokens flagged first/last-of-compound: `log-in` ⇔ `log in`, `state-of-the-art` ⇔ `state of the art`; a match may not start/end inside a compound, so `back` still does not match `back-end`.
+  4. JA normalization is now ONE implementation (`normalizeJapaneseWithMap`; `normalizeJapaneseText` delegates to it). Before, the term used whole-string NFKC while the text used per-character NFKC, so half-width kana with dakuten (`ｶﾞｲﾄﾞ`) and decomposed dakuten never matched. Spaces touching Japanese characters are ignored (`Web サイト` = `Webサイト`).
+  5. サ変動詞: a registered term ending in `する` (stem 2+ chars) also matches stem + `し/さ/す/せ` (`対応した`, `確認される`).
+- **False positives**: irregular-table entries such as `left`→`leave`, `found`→`find`, `saw`→`see` are ambiguous words and can produce an extra underline; users dismiss via the existing allow/hide path or set `exactMatch`. The サ変 rule requires a conjugating char, so `確認の結果` does not match `確認する`.
+- **Compatibility**: stored data format is unchanged. All changes only make matching more permissive in the cases above; no migration needed.
+- **Rejected**: bundling a lemma dictionary or Japanese morphological analyzer (violates P3); generic godan/ichidan Japanese verb conjugation (too many false positives without a dictionary); hiragana⇔katakana equivalence.
+- **Owner check**: the irregular-form table grew from ~18 to ~75 rules-of-thumb entries. It is a small rule table, not a dictionary, but P3 says to ask — please confirm you are comfortable with this size.
+
+---
+
 ## 2026-11-22 — XLIFF 2.1 Data Interchange, JSON Schema (`v2`), and Stepwise Migrations (`js/core/schema.js`, `js/core/xliff.js`)
 
 - **Decision**:

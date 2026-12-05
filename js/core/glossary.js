@@ -64,7 +64,81 @@ const IRREGULAR_EN_LEMMAS = new Map([
   ['built', 'build'],
   ['kept', 'keep'],
   ['sent', 'send'],
+  ['made', 'make'],
+  ['chose', 'choose'],
+  ['chosen', 'choose'],
+  ['began', 'begin'],
+  ['begun', 'begin'],
+  ['brought', 'bring'],
+  ['bought', 'buy'],
+  ['caught', 'catch'],
+  ['came', 'come'],
+  ['did', 'do'],
+  ['done', 'do'],
+  ['drew', 'draw'],
+  ['drawn', 'draw'],
+  ['fell', 'fall'],
+  ['fallen', 'fall'],
+  ['found', 'find'],
+  ['gave', 'give'],
+  ['given', 'give'],
+  ['grew', 'grow'],
+  ['grown', 'grow'],
+  ['had', 'have'],
+  ['held', 'hold'],
+  ['knew', 'know'],
+  ['known', 'know'],
+  ['led', 'lead'],
+  ['left', 'leave'],
+  ['lost', 'lose'],
+  ['met', 'meet'],
+  ['paid', 'pay'],
+  ['ran', 'run'],
+  ['said', 'say'],
+  ['saw', 'see'],
+  ['seen', 'see'],
+  ['shown', 'show'],
+  ['spoke', 'speak'],
+  ['spoken', 'speak'],
+  ['stood', 'stand'],
+  ['taught', 'teach'],
+  ['thought', 'think'],
+  ['told', 'tell'],
+  ['understood', 'understand'],
+  ['was', 'be'],
+  ['were', 'be'],
+  ['been', 'be'],
+  ['is', 'be'],
+  ['are', 'be'],
+  ['won', 'win'],
+  ['mice', 'mouse'],
+  ['lice', 'louse'],
+  ['feet', 'foot'],
+  ['teeth', 'tooth'],
+  ['geese', 'goose'],
+  ['data', 'datum'],
+  ['media', 'medium'],
+  ['bacteria', 'bacterium'],
+  ['vertices', 'vertex'],
+  ['appendices', 'appendix'],
+  ['hypotheses', 'hypothesis'],
+  ['theses', 'thesis'],
+  ['crises', 'crisis'],
+  ['diagnoses', 'diagnosis'],
 ]);
+
+/**
+ * British/American spelling folding. Applied symmetrically to headword and text stems,
+ * so "organisation" and "organization" fold to the same key. Rules only, no word list.
+ */
+function foldBritishSpelling(word) {
+  let w = word;
+  w = w.replace(/^(.{3,})is(e|es|ed|ing|ation|ations|er|ers)$/, '$1iz$2');
+  w = w.replace(/^(.{2,})ys(e|es|ed|ing)$/, '$1yz$2');
+  w = w.replace(/^(.{3,})our(s|ed|ing|able)?$/, '$1or$2');
+  w = w.replace(/^(.{2,})(t|b)re(s)?$/, '$1$2er$3');
+  return w;
+}
 
 /**
  * Generates deterministic normalized candidate stems for a single English word.
@@ -72,10 +146,19 @@ const IRREGULAR_EN_LEMMAS = new Map([
  * @returns {Set<string>}
  */
 export function normalizeEnglishWordToStems(word) {
-  const raw = String(word || '').trim().toLowerCase();
+  let raw = String(word || '').trim().toLowerCase();
   const stems = new Set();
   if (!raw) return stems;
   stems.add(raw);
+
+  // Possessives: user's -> user, users' -> users
+  if (raw.length > 3 && /['\u2019]s$/.test(raw)) {
+    raw = raw.slice(0, -2);
+    stems.add(raw);
+  } else if (raw.length > 3 && /s['\u2019]$/.test(raw)) {
+    raw = raw.slice(0, -1);
+    stems.add(raw);
+  }
 
   if (IRREGULAR_EN_LEMMAS.has(raw)) {
     stems.add(IRREGULAR_EN_LEMMAS.get(raw));
@@ -132,20 +215,61 @@ export function normalizeEnglishWordToStems(word) {
     }
   }
 
+  // Fold British spellings of every stem generated so far (and keep the original)
+  for (const st of [...stems]) {
+    const folded = foldBritishSpelling(st);
+    if (folded !== st) stems.add(folded);
+  }
+
   return stems;
 }
 
+/**
+ * Per-character folding that preserves string length (so offsets stay valid):
+ * typographic apostrophes/dashes -> ASCII, full-width alphanumerics -> ASCII.
+ */
+function foldEnglishChars(text) {
+  let out = '';
+  for (const ch of String(text || '')) {
+    if (/[\u2018\u2019\u201B\u02BC\uFF07]/.test(ch)) {
+      out += "'";
+    } else if (/[\u2010\u2011\u2012\u2013\u2014\u2212\uFF0D]/.test(ch)) {
+      out += '-';
+    } else if (ch.length === 1 && /[\uFF21-\uFF3A\uFF41-\uFF5A\uFF10-\uFF19]/.test(ch)) {
+      out += ch.normalize('NFKC');
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/**
+ * Tokenizes English text. Hyphenated compounds are split into word tokens that carry
+ * `compoundFirst` / `compoundLast`, so "log-in" matches "log in" and vice versa while a
+ * headword such as "back" still does not match inside "back-end".
+ */
 function tokenizeEnglishWords(text) {
   const tokens = [];
+  const folded = foldEnglishChars(text);
   const re = /[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g;
   let m;
-  while ((m = re.exec(text)) !== null) {
-    tokens.push({
-      raw: m[0],
-      lower: m[0].toLowerCase(),
-      stems: normalizeEnglishWordToStems(m[0]),
-      start: m.index,
-      end: m.index + m[0].length,
+  while ((m = re.exec(folded)) !== null) {
+    const parts = m[0].split('-');
+    let offset = m.index;
+    parts.forEach((part, idx) => {
+      if (part) {
+        tokens.push({
+          raw: part,
+          lower: part.toLowerCase(),
+          stems: normalizeEnglishWordToStems(part),
+          start: offset,
+          end: offset + part.length,
+          compoundFirst: idx === 0,
+          compoundLast: idx === parts.length - 1,
+        });
+      }
+      offset += part.length + 1;
     });
   }
   return tokens;
@@ -196,6 +320,8 @@ function matchEnglishPhrase(textTokens, phrase, caseSensitive, useInflection) {
     if (ok) {
       const first = textTokens[i];
       const last = textTokens[i + phraseWords.length - 1];
+      // Do not cut a hyphenated compound in the middle (e.g. "back" inside "back-end")
+      if (!first.compoundFirst || !last.compoundLast) continue;
       matches.push({ start: first.start, end: last.end });
     }
   }
@@ -257,20 +383,9 @@ export function findEnglishGlossaryMatches(enPlainText, entry) {
  * @param {{ normalizeWidth?: boolean, normalizeLongVowel?: boolean, normalizeOkurigana?: boolean }} [options]
  */
 export function normalizeJapaneseText(text, options = DEFAULT_JA_NORM_OPTIONS) {
-  let out = String(text || '');
-  if (options.normalizeWidth !== false) {
-    out = out.normalize('NFKC').replace(/\u3000/g, ' ');
-  }
-  if (options.normalizeLongVowel !== false) {
-    out = out.replace(/([\u30A1-\u30F6])ー+/g, '$1');
-  }
-  if (options.normalizeOkurigana !== false) {
-    // Strip medial okurigana between kanji (e.g., 引き継ぎ -> 引継ぎ, 取り扱い -> 取扱い)
-    out = out.replace(/([\u4E00-\u9FFF])[きくぐけしさしすせちつってにのりる](?=[\u4E00-\u9FFF])/g, '$1');
-    // Strip trailing nominal okurigana after 2+ consecutive kanji (e.g., 引継ぎ -> 引継, 手続き -> 手続)
-    out = out.replace(/([\u4E00-\u9FFF]{2,})[きぎけいしみ](?![\u3041-\u309F])/g, '$1');
-  }
-  return out.toLowerCase();
+  // Single implementation shared with the offset-tracking normalizer so that the
+  // term and the searched text can never be normalized differently.
+  return normalizeJapaneseWithMap(text, options).normText;
 }
 
 const MEDIAL_OKURI_RE = /^[きくぐけしさしすせちつってにのりる]$/;
@@ -285,17 +400,48 @@ function normalizeJapaneseWithMap(plainText, options = DEFAULT_JA_NORM_OPTIONS) 
   const useLongVowel = options.normalizeLongVowel !== false;
   const useOkuri = options.normalizeOkurigana !== false;
 
-  // Step 1: per-char width & case normalization with exact source [s, e)
+  // Step 1: width & case normalization with exact source [s, e).
+  // Clusters = base char + following (half-width or combining) dakuten/handakuten marks,
+  // so that NFKC can compose them ("ｶﾞ" -> "ガ", "か"+U+3099 -> "が").
   const step1 = [];
-  for (let i = 0; i < src.length; i += 1) {
-    let chunk = src[i];
+  for (let i = 0; i < src.length; ) {
+    let j = i + 1;
+    while (j < src.length && /[\u3099\u309A\uFF9E\uFF9F]/.test(src[j])) j += 1;
+    let chunk = src.slice(i, j);
     if (useWidth) {
       chunk = chunk.normalize('NFKC').replace(/\u3000/g, ' ');
     }
     chunk = chunk.toLowerCase();
-    for (let j = 0; j < chunk.length; j += 1) {
-      step1.push({ ch: chunk[j], s: i, e: i + 1 });
+    for (let k = 0; k < chunk.length; k += 1) {
+      step1.push({ ch: chunk[k], s: i, e: j });
     }
+    i = j;
+  }
+
+  // Step 1b: drop whitespace that touches Japanese text ("Web サイト" == "Webサイト")
+  // and collapse any other whitespace run to a single space.
+  if (useWidth) {
+    const JP = /[\u3040-\u30FF\u3400-\u9FFF]/;
+    const kept = [];
+    for (let i = 0; i < step1.length; i += 1) {
+      const item = step1[i];
+      if (!/\s/.test(item.ch)) {
+        kept.push(item);
+        continue;
+      }
+      let l = i - 1;
+      while (l >= 0 && /\s/.test(step1[l].ch)) l -= 1;
+      let r = i + 1;
+      while (r < step1.length && /\s/.test(step1[r].ch)) r += 1;
+      const touchesJp =
+        (l >= 0 && JP.test(step1[l].ch)) || (r < step1.length && JP.test(step1[r].ch));
+      const prevIsSpace = i > 0 && /\s/.test(step1[i - 1].ch);
+      const edge = l < 0 || r >= step1.length;
+      if (touchesJp || prevIsSpace || edge) continue;
+      kept.push({ ...item, ch: ' ' });
+    }
+    step1.length = 0;
+    step1.push(...kept);
   }
 
   // Step 2: long vowel removal while tracking trailing extensions attached to kept chars
@@ -395,6 +541,29 @@ export function findJapaneseTermSpans(jaPlainText, term, jaNormOptions = DEFAULT
       }
     }
     idx = normText.indexOf(normTerm, idx + Math.max(1, normTerm.length));
+  }
+
+  // サ変動詞: a term such as 「確認する」 also matches 「確認し(た)」「確認さ(れる)」「確認す(れば)」「確認せ(ず)」.
+  // The stem must be 2+ chars ending in a non-hiragana char; the next char must be one of しさすせ.
+  // Rationale and false-positive notes: docs/decisions.md (2026-12-05).
+  const SURU_RE = /^(.*[^\u3041-\u309F])する$/;
+  const suruMatch = SURU_RE.exec(normTerm);
+  if (suruMatch && suruMatch[1].length >= 2) {
+    const stem = suruMatch[1];
+    let sIdx = normText.indexOf(stem);
+    while (sIdx !== -1) {
+      const conj = normText[sIdx + stem.length];
+      const alreadyFull = normText.startsWith(normTerm, sIdx);
+      if (!alreadyFull && conj && 'しさすせ'.includes(conj)) {
+        const first = chars[sIdx];
+        const last = chars[sIdx + stem.length];
+        const start = first.s;
+        const end = Math.max(last.e, last.extEnd || last.e);
+        if (end > start) spans.push({ start, end, text: plain.slice(start, end) });
+      }
+      sIdx = normText.indexOf(stem, sIdx + stem.length);
+    }
+    spans.sort((a, b) => a.start - b.start);
   }
   return spans;
 }

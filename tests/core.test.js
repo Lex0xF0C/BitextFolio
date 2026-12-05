@@ -1480,3 +1480,45 @@ test('JSON Schema validation and stepwise v1 -> v2 migration handle legacy fixtu
   assert.ok(badStatus.errors.some((e) => e.includes('bogus_status')));
 });
 
+
+// ---- 2026-12-05: glossary matching robustness ----
+import {
+  findEnglishGlossaryMatches as _fem,
+  findJapaneseTermSpans as _fjs,
+  normalizeJapaneseText as _njt,
+} from '../js/core/glossary.js';
+import { test as _test } from 'node:test';
+import _assert from 'node:assert/strict';
+
+_test('EN glossary: possessives, typographic apostrophes, irregular forms, spelling variants', () => {
+  _assert.deepEqual(_fem("The user's account", { enHeadword: 'user' }), ["user's"]);
+  _assert.deepEqual(_fem('The user\u2019s account', { enHeadword: 'user' }), ['user\u2019s']);
+  _assert.deepEqual(_fem('He made changes', { enHeadword: 'make' }), ['made']);
+  _assert.deepEqual(_fem('organisation policy', { enHeadword: 'organization' }), ['organisation']);
+  _assert.deepEqual(_fem('Mice are small', { enHeadword: 'mouse' }), ['Mice']);
+});
+
+_test('EN glossary: hyphen/space equivalence without cutting compounds', () => {
+  _assert.deepEqual(_fem('log in to the system', { enHeadword: 'log-in' }), ['log in']);
+  _assert.deepEqual(_fem('state-of-the-art tools', { enHeadword: 'state of the art' }), ['state-of-the-art']);
+  _assert.deepEqual(_fem('back-end only', { enHeadword: 'back' }), []);
+  _assert.deepEqual(_fem('We run e-mails daily', { enHeadword: 'e-mail' }), ['e-mails']);
+});
+
+_test('JA glossary: half-width kana with dakuten, decomposed dakuten, spaces next to Japanese', () => {
+  assertSpan('\uFF76\uFF9E\uFF72\uFF84\uFF9E', 'ガイド', '\uFF76\uFF9E\uFF72\uFF84\uFF9E');
+  assertSpan('\u304B\u3099\u304F', 'がく', '\u304B\u3099\u304F');
+  assertSpan('Web サイト', 'Webサイト', 'Web サイト');
+  assertSpan('Webサイト', 'Web サイト', 'Webサイト');
+  _assert.equal(_njt('Web サイト'), _njt('Webサイト'));
+});
+
+_test('JA glossary: サ変動詞 conjugations match the registered 〜する term', () => {
+  assertSpan('速やかに対応した。', '対応する', '対応し');
+  assertSpan('確認されない', '確認する', '確認さ');
+  _assert.deepEqual(_fjs('確認の結果', '確認する'), []);
+});
+
+function assertSpan(text, term, expected) {
+  _assert.deepEqual(_fjs(text, term).map((s) => s.text), [expected]);
+}

@@ -2,6 +2,10 @@
 
 All notable changes to BitextFolio are recorded in this file (newest first).
 
+## 2026-12-05
+
+- Fixed glossary/TM matching misses: possessives and typographic apostrophes, hyphen/space compounds (`log-in` ⇔ `log in`), more irregular forms, British/American spelling folding, half-width kana with dakuten, decomposed dakuten, spaces next to Japanese, and サ変動詞 conjugations (`対応する` ⇒ `対応した`). Japanese term/text normalization now share one implementation. See `docs/decisions.md`.
+
 ## 2026-11-22
 
 - Added OASIS XLIFF 2.1 bilingual export/import (`js/core/xliff.js`, `js/ui/interchange-panel.js`) with `state="initial"` enforcement when `<target>` is absent, `<cp hex="..."/>` invalid-XML encoding, `type="bitextfolio:marker"`, IRI-safe `original`, conditional `trgLang`, `canResegment="no"` + `bitextfolio:alignmentNote` for `n:m` groups (Option B), `<target order>`, multi-file unique group IDs, namespace & `en->ja` direction checks, `xml:space` normalization, `literalText` preservation for plain-text XLIFF imports (skipping inline Markdown stripping/tokenization), and P2 lossy-import notification, alongside `schemas/bitextfolio-export.schema.json` and stepwise `v1 -> v2` migration (`js/core/schema.js`).
