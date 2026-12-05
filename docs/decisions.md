@@ -15,7 +15,7 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 - **False positives**: irregular-table entries such as `left`→`leave`, `found`→`find`, `saw`→`see` are ambiguous words and can produce an extra underline; users dismiss via the existing allow/hide path or set `exactMatch`. The サ変 rule requires a conjugating char, so `確認の結果` does not match `確認する`.
 - **Compatibility**: stored data format is unchanged. All changes only make matching more permissive in the cases above; no migration needed.
 - **Rejected**: bundling a lemma dictionary or Japanese morphological analyzer (violates P3); generic godan/ichidan Japanese verb conjugation (too many false positives without a dictionary); hiragana⇔katakana equivalence.
-- **Owner check**: the irregular-form table grew from ~18 to ~75 rules-of-thumb entries. It is a small rule table, not a dictionary, but P3 says to ask — please confirm you are comfortable with this size.
+- **Owner approval (2026-12-05)**: the ~75-entry irregular-form rule table was approved by the owner (P3 check). Godan/ichidan Japanese verb conjugation is deliberately left unsupported for now, per the owner.
 
 ---
 
