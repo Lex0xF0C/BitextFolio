@@ -2,6 +2,10 @@
 
 All notable changes to BitextFolio are recorded in this file (newest first).
 
+## 2026-12-06
+
+- Split `tests/core.test.js` into per-topic files (no test content changed; 44 tests before and after) and removed its duplicate imports. Added `tests/compat.test.js` with old-format fixtures (`tests/fixtures/`): v1 backup migration, idempotent re-import, future-version rejection, legacy glossary/CSV, and a contract test pinning IndexedDB/localStorage names. Test-only; no app behavior change.
+
 ## 2026-12-05
 
 - Added `.github/workflows/test.yml`: runs `node --test tests/*.test.js` on Node 20/22 for pushes to `main` and pull requests. Test-only; no build or deploy step (P6). Owner approved test-only Actions on 2026-12-05.

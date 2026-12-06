@@ -93,7 +93,7 @@ Breaking these defeats the purpose of the tool. Any change requires **explicit a
 
 Not immediately fatal if broken, but do not depart from them without a reason.
 
-- **Layer boundary:** `js/core/` is DOM-free (no `window`, `document`, `localStorage`, `indexedDB`). Every new core algorithm gets tests in `tests/core.test.js`.
+- **Layer boundary:** `js/core/` is DOM-free (no `window`, `document`, `localStorage`, `indexedDB`). Every new core algorithm gets tests in the matching `tests/<topic>.test.js` (parsing, alignment, clauses, glossary, tm-hints, virtual-window, xliff, schema, compat).
 - **Immutable updates:** `core/` functions are pure and return new objects via spread. `workspace.js` decides whether to re-render by reference comparison, so replace `Set`s and objects in `store.state` with **new instances**; avoid in-place mutation such as `.add()`.
 - **UI:** never convey state by color alone (pair with icon and text). Preserve focus and cursor position of active `<textarea>`/`<input>` across re-renders. No placeholder or dead buttons. Keep the light-first design with manual dark mode (`html.dark`).
 - **Data compatibility:** do not break saved IndexedDB data or JSON backups. When adding a field, make old data (without it) still load; add an old-format fixture test where possible. When adding an IndexedDB store, bump `DB_VERSION`, guard creation with `objectStoreNames.contains(...)` inside `onupgradeneeded`, and update the `localStorage` fallback too.
@@ -154,7 +154,7 @@ Requires Node.js 20+. Do not test via `file://` (ES Modules fail to load); serve
 
 1. **Unit tests**
    ```bash
-   node --test tests/core.test.js
+   node --test tests/*.test.js
    ```
 2. **Invariant audit**
    - If `tests/invariants.test.js` exists, run `node --test tests/*.test.js`. **If it does not exist, creating it is recommended** (checks for P3-P5, no automatic `verified`, and a required basis on every warning).

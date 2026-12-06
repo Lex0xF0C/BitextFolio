@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "type": "workspace_backup",
+  "settings": { "abbreviations": ["Fig.", "e.g."], "jaNormOptions": { "normalizeWidth": true } },
+  "glossary": [
+    { "id": "glo_legacy_1", "enHeadword": "triage", "jaAccepted": ["トリアージ"] }
+  ],
+  "projects": [
+    {
+      "id": "doc_v1_1",
+      "title": "旧形式バックアップ",
+      "blocks": [
+        {
+          "id": "blk_1",
+          "index": 0,
+          "enRaw": "*Triage* starts.",
+          "jaRaw": "トリアージを開始する。",
+          "enSentences": [{ "id": "en_1", "rawText": "*Triage* starts." }],
+          "jaSentences": [{ "id": "ja_1", "rawText": "トリアージを開始する。" }],
+          "groups": [{ "id": "grp_1", "enIds": ["en_1"], "jaIds": ["ja_1"], "status": "read" }]
+        }
+      ]
+    }
+  ]
+}

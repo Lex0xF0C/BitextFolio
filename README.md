@@ -90,7 +90,8 @@ Node.js やビルドツールは不要です。Windows 等でファイルをそ�
 │       ├── render-helpers.js # 安全なDOM生成（innerHTML不使用）・下線/マーカ描画
 │       └── workspace.js     # 2列/上下表示・仮想スクロール・D&D・右クリック登録
 ├── tests/
-│   ├── core.test.js         # Node.js 標準テストランナー用単体テスト
+│   ├── *.test.js            # Node.js 標準テストランナー用テスト（機能別: parsing / alignment / glossary / xliff / schema / compat など）
+│   ├── fixtures/            # 旧形式データのフィクスチャ（互換性テスト用。編集禁止）
 │   ├── invariants.test.js   # CSP・通信ゼロ・静的配信・P1/P2不変条件テスト
 │   └── render-helpers.test.js # 安全DOMヘルパーの単体テスト
 ├── CHANGELOG.md             # 変更履歴
