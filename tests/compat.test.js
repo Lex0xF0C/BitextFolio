@@ -113,3 +113,19 @@ test('planLegacyTmMerge merges short phrases only, skipping sentences and tolera
   assert.equal(upserts[1].caseSensitive, true);
   assert.equal(upserts[1].notes, 'memo');
 });
+
+import { filterGlossaryEntries } from '../js/core/glossary-entry.js';
+
+test('filterGlossaryEntries matches headword, variants, JA, deprecated and notes; tolerates old entries', () => {
+  const list = [
+    { id: '1', enHeadword: 'Triage', jaAccepted: ['トリアージ'] },
+    { id: '2', enHeadword: 'patch', enVariants: ['hotfix'], jaDeprecated: ['継ぎ当て'], notes: 'Security' },
+  ];
+  assert.equal(filterGlossaryEntries(list, '  ').length, 2);
+  assert.deepEqual(filterGlossaryEntries(list, 'TRIAGE').map((e) => e.id), ['1']);
+  assert.deepEqual(filterGlossaryEntries(list, 'hotfix').map((e) => e.id), ['2']);
+  assert.deepEqual(filterGlossaryEntries(list, '継ぎ').map((e) => e.id), ['2']);
+  assert.deepEqual(filterGlossaryEntries(list, 'security').map((e) => e.id), ['2']);
+  assert.deepEqual(filterGlossaryEntries(list, 'トリ').map((e) => e.id), ['1']);
+  assert.equal(filterGlossaryEntries(list, 'zzz').length, 0);
+});

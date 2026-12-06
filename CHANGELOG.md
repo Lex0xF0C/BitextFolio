@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-06
 
+- Phase 2 (extraction 2): moved the glossary list search filter out of `js/ui/modals.js` into pure `filterGlossaryEntries` (`js/core/glossary-entry.js`) with tests; behavior unchanged.
+
 - Phase 2 (extraction): moved the duplicated legacy-TM-to-glossary merge out of `js/state/store.js` into pure `planLegacyTmMerge` in new `js/core/glossary-entry.js` (behavior unchanged, now tested), and added `normalizeGlossaryEntry`, applied when glossary entries are read from storage, so old entries missing `jaAccepted`/`exactMatch`/etc. no longer risk a crash. `store.js` shrank by ~55 lines. Stored data is not rewritten.
 
 - Split `tests/core.test.js` into per-topic files (no test content changed; 44 tests before and after) and removed its duplicate imports. Added `tests/compat.test.js` with old-format fixtures (`tests/fixtures/`): v1 backup migration, idempotent re-import, future-version rejection, legacy glossary/CSV, and a contract test pinning IndexedDB/localStorage names. Test-only; no app behavior change.

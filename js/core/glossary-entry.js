@@ -75,3 +75,24 @@ export function planLegacyTmMerge(glossary, tmRecords, { newEntryNotes, idFactor
   }
   return { upserts, consumedRecordIds };
 }
+
+/**
+ * Case-insensitive substring filter over the fields shown in the glossary list
+ * (headword, variants, accepted/deprecated Japanese, notes). Empty query keeps all.
+ * Plain substring match only, so the reason an entry is listed is easy to verify.
+ * @param {object[]} entries
+ * @param {string} query
+ */
+export function filterGlossaryEntries(entries, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return entries;
+  const has = (v) => String(v || '').toLowerCase().includes(q);
+  return entries.filter(
+    (e) =>
+      has(e.enHeadword) ||
+      (e.enVariants || []).some(has) ||
+      (e.jaAccepted || []).some(has) ||
+      (e.jaDeprecated || []).some(has) ||
+      has(e.notes),
+  );
+}

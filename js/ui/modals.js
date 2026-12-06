@@ -12,6 +12,7 @@ import {
 } from '../core/glossary.js';
 import { CURRENT_SCHEMA_VERSION } from '../core/schema.js';
 import { DEFAULT_ABBREVIATIONS } from '../core/sentence-splitter.js';
+import { filterGlossaryEntries } from '../core/glossary-entry.js';
 import { exportTmAsTmx, extractTermCandidates } from '../core/tm.js';
 import {
   buildAllProjectsExportPayload,
@@ -947,17 +948,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
 
       function renderEntriesTable() {
         listContainer.textContent = '';
-        const q = filterInput.value.trim().toLowerCase();
-        const filtered = store.state.glossary.filter((entry) => {
-          if (!q) return true;
-          return (
-            (entry.enHeadword || '').toLowerCase().includes(q) ||
-            (entry.enVariants || []).some((v) => v.toLowerCase().includes(q)) ||
-            (entry.jaAccepted || []).some((j) => j.toLowerCase().includes(q)) ||
-            (entry.jaDeprecated || []).some((j) => j.toLowerCase().includes(q)) ||
-            (entry.notes || '').toLowerCase().includes(q)
-          );
-        });
+        const filtered = filterGlossaryEntries(store.state.glossary, filterInput.value);
 
         if (filtered.length === 0) {
           listContainer.appendChild(
