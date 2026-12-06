@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-06
 
+- Removed unused `normalizeTmSentence`, `createTmRecord`, `findTmMatches` from `js/core/tm.js` (owner approved; no app behavior change; `tm` store and legacy-TM migration kept). `metadata.json` is intentionally kept for now (owner: AI Studio behavior unknown).
+
 - Phase 4: `npm run lint` now type-checks `js/core/` via JSDoc (`tsconfig.core.json`, `checkJs`, non-strict) and CI runs it; fixed inaccurate JSDoc types only (no runtime change; e.g. term status `'typo'` was missing from the documented type). Added `docs/manual-checklist.md` and a PR template mirroring the AGENTS.md section 7 report format.
 
 - Phase 3 (UI) step 6: extracted the cell/clause context-menu handlers (`js/ui/selection-context-menus.js`, `truncateLabel` moved to `selection-utils.js`) from `js/ui/workspace.js`; remembered JA selection is now an explicit `selectionMemo` object. Behavior unchanged; jsdom test added. `workspace.js` 2,062 -> 1,679 lines (from 2,998 at the start of Phase 3).

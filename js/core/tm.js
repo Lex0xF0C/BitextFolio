@@ -1,10 +1,10 @@
 /**
- * Pure deterministic Translation Memory (TM) engine, TMX 1.4b exporter,
+ * Pure deterministic TMX 1.4b exporter (sentence-level TM matching was removed 2026-12-06),
  * and frequent English n-gram + Japanese co-occurrence term candidate extractor.
  * Zero DOM dependencies.
  */
 
-import { computeDeterministicHash, stripInlineMarkup } from './markup.js';
+import { stripInlineMarkup } from './markup.js';
 import { findEnglishGlossarySpans } from './glossary.js';
 
 const EN_STOP_WORDS = new Set([
@@ -55,89 +55,6 @@ export function jaccardSimilarity(aList, bList) {
   }
   const union = setA.size + setB.size - intersection;
   return union === 0 ? 0 : intersection / union;
-}
-
-export function normalizeTmSentence(text) {
-  return stripInlineMarkup(String(text || ''))
-    .normalize('NFKC')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/**
- * Creates a deterministic TM record keyed by normalized English source text.
- */
-export function createTmRecord({ enPlain, jaPlain, sourceDocId = '', sourceDocTitle = '', groupId = '' }) {
-  const cleanEn = normalizeTmSentence(enPlain);
-  const cleanJa = normalizeTmSentence(jaPlain);
-  const id = `tm_${computeDeterministicHash(cleanEn.toLowerCase())}`;
-  return {
-    id,
-    enPlain: cleanEn,
-    jaPlain: cleanJa,
-    ngrams: buildCharNgrams(cleanEn, 3),
-    sourceDocId,
-    sourceDocTitle,
-    groupId,
-    verifiedAt: new Date().toISOString(),
-  };
-}
-
-/**
- * Finds deterministic TM matches for an English segment and flags discrepancies
- * against the current Japanese translation.
- */
-export function findTmMatches(
-  enPlain,
-  tmRecords,
-  { threshold = 0.45, maxResults = 3, excludeGroupId = null, currentJaPlain = '' } = {},
-) {
-  const cleanEn = normalizeTmSentence(enPlain);
-  if (!cleanEn || !Array.isArray(tmRecords) || tmRecords.length === 0) return [];
-
-  const queryGrams = buildCharNgrams(cleanEn, 3);
-  if (queryGrams.length === 0) return [];
-
-  const normQueryEn = cleanEn.toLowerCase();
-  const normCurrentJa = normalizeTmSentence(currentJaPlain);
-  const currentJaGrams = normCurrentJa ? buildCharNgrams(normCurrentJa, 2) : [];
-
-  const matches = [];
-  for (const rec of tmRecords) {
-    if (!rec || !rec.enPlain || !rec.jaPlain) continue;
-    if (excludeGroupId && rec.groupId === excludeGroupId) continue;
-
-    const recGrams = rec.ngrams && rec.ngrams.length > 0 ? rec.ngrams : buildCharNgrams(rec.enPlain, 3);
-    const similarity = jaccardSimilarity(queryGrams, recGrams);
-    if (similarity < threshold) continue;
-
-    const isExactEn = rec.enPlain.toLowerCase() === normQueryEn;
-    let jaSimilarity = 1;
-    let hasDiscrepancy = false;
-
-    if (normCurrentJa) {
-      const normRecJa = normalizeTmSentence(rec.jaPlain);
-      if (normCurrentJa === normRecJa) {
-        jaSimilarity = 1;
-        hasDiscrepancy = false;
-      } else {
-        jaSimilarity = jaccardSimilarity(currentJaGrams, buildCharNgrams(normRecJa, 2));
-        hasDiscrepancy = (isExactEn || similarity >= 0.72) && jaSimilarity < 0.78;
-      }
-    }
-
-    matches.push({
-      record: rec,
-      similarity,
-      jaSimilarity,
-      isExactEn,
-      hasDiscrepancy,
-    });
-  }
-
-  return matches
-    .sort((a, b) => b.similarity - a.similarity || (b.record.verifiedAt || '').localeCompare(a.record.verifiedAt || ''))
-    .slice(0, maxResults);
 }
 
 function escapeXml(str) {

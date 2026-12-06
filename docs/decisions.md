@@ -4,6 +4,15 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-06 — Removed unused sentence-level TM matching (`js/core/tm.js`)
+
+- **Decision**: delete `normalizeTmSentence`, `createTmRecord`, `findTmMatches` (owner approved). They were only referenced by a test; the app stopped auto-saving whole sentences as TM records when TM and glossary were unified (2026-11-21).
+- **Kept**: `buildCharNgrams` / `jaccardSimilarity` (used by hints), `exportTmAsTmx`, term-candidate extraction, and the `tm` IndexedDB store plus the load/import-time migration of legacy short-phrase TM records into the glossary (`planLegacyTmMerge`), so data saved by older versions still loads.
+- **Reason**: dead code adds reading cost and suggests a TM feature that does not exist (P2: nothing in the UI explains such matches).
+- **Rejected**: removing the `tm` object store (would orphan data of older versions; DB_VERSION must not go down).
+
+---
+
 ## 2026-12-06 — jsdom as a dev-only dependency; UI smoke test
 
 - **Decision**: add `jsdom` to `devDependencies` and a smoke test (`tests/ui-smoke.test.js`) that boots `index.html` + `js/main.js`. CI runs `npm ci` before `node --test`.

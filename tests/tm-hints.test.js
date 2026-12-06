@@ -9,54 +9,22 @@ import {
   detectGroupHints,
 } from '../js/core/hints.js';
 import {
-  createTmRecord,
   exportTmAsTmx,
   extractTermCandidates,
-  findTmMatches,
 } from '../js/core/tm.js';
 
 
-test('Translation Memory computes n-gram similarity, flags past translation discrepancies, and exports valid TMX', () => {
-  const rec1 = createTmRecord({
-    enPlain: 'Teams must triage incoming security reports within 24 hours.',
-    jaPlain: 'チームは受領したセキュリティ報告を24時間以内にトリアージしなければならない。',
-    sourceDocId: 'doc1',
-    sourceDocTitle: 'Guide A',
-    groupId: 'grp1',
-  });
-  const rec2 = createTmRecord({
+test('TMX export escapes XML and emits valid TMX 1.4 (sentence-level TM matching was removed; see docs/decisions.md)', () => {
+  const rec = {
+    id: 'tm_x',
     enPlain: 'Publish the vulnerability advisory & notify vendors.',
     jaPlain: '脆弱性アドバイザリを公開し、ベンダーに通知する。',
     sourceDocId: 'doc1',
     sourceDocTitle: 'Guide A',
     groupId: 'grp2',
-  });
-
-  const matches = findTmMatches(
-    'Teams must triage incoming security reports within 24 hours.',
-    [rec1, rec2],
-    {
-      threshold: 0.45,
-      excludeGroupId: 'grp_other',
-      currentJaPlain: 'チームは24時間以内に受信報告を選別する必要がある。',
-    },
-  );
-  assert.equal(matches.length, 1);
-  assert.equal(matches[0].isExactEn, true);
-  assert.equal(matches[0].hasDiscrepancy, true);
-
-  const sameMatches = findTmMatches(
-    'Teams must triage incoming security reports within 24 hours.',
-    [rec1, rec2],
-    {
-      threshold: 0.45,
-      excludeGroupId: 'grp_other',
-      currentJaPlain: 'チームは受領したセキュリティ報告を24時間以内にトリアージしなければならない。',
-    },
-  );
-  assert.equal(sameMatches[0].hasDiscrepancy, false);
-
-  const tmx = exportTmAsTmx([rec2]);
+    verifiedAt: '2026-01-01T00:00:00.000Z',
+  };
+  const tmx = exportTmAsTmx([rec]);
   assert.match(tmx, /<tmx version="1\.4">/);
   assert.match(tmx, /Publish the vulnerability advisory &amp; notify vendors\./);
 });
