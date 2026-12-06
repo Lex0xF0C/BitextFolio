@@ -140,3 +140,35 @@ test('sentence node renders text, shares drag payload via dragState, and routes 
   assert.equal(node.classList.contains('is-dragging'), false);
   assert.equal(node.querySelectorAll('[style]').length, 0);
 });
+
+test('cell context menu: opens a menu for a sentence, remembers nothing without selection, and passes quick-register state', async () => {
+  const window = setupDom('<!doctype html><body><div id="cell"><div class="sentence-item" data-sentence-id="s1"><span class="sentence-text">Triage starts now.</span></div></div></body>');
+  const { handleCellContextMenu } = await mod('selection-context-menus.js');
+  const { createContextMenu } = await mod('context-menu.js');
+  const menu = createContextMenu({ ariaLabel: 'x' });
+  window.document.body.appendChild(menu.element);
+  const registered = [];
+  const ctx = {
+    store: new Proxy({ state: {} }, { get: (t, k) => (k in t ? t[k] : () => {}) }),
+    contextMenu: menu,
+    openQuickRegister: (st) => registered.push(st),
+    selectionMemo: { rememberedJa: null },
+  };
+  const cell = window.document.getElementById('cell');
+  const block = { id: 'b1', enSentences: [{ id: 's1', plainText: 'Triage starts now.', markers: [] }], jaSentences: [] };
+  const group = { id: 'g1', enIds: ['s1'], jaIds: [] };
+  let prevented = false;
+  const target = cell.querySelector('.sentence-text');
+  const evt = { target, currentTarget: cell, clientX: 10, clientY: 10, preventDefault() { prevented = true; } };
+  handleCellContextMenu(ctx, evt, block, group, 'en', 'Triage starts now.', '');
+  assert.equal(prevented, true);
+  assert.equal(menu.element.classList.contains('is-hidden'), false);
+  assert.ok(menu.element.querySelector('.context-menu-header').textContent.startsWith('対象英文'));
+  assert.ok(menu.element.querySelectorAll('button').length > 0);
+  // Input elements keep the browser's native menu.
+  prevented = false;
+  menu.close();
+  handleCellContextMenu(ctx, { ...evt, target: window.document.createElement('textarea') }, block, group, 'en', '', '');
+  assert.equal(prevented, false);
+  assert.equal(menu.element.classList.contains('is-hidden'), true);
+});

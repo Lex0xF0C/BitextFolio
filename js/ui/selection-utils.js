@@ -98,3 +98,8 @@ export function getSelectedTextInsideCell(cellEl, clickedSentenceEl) {
   }
   return { text: '', fromSelection: false };
 }
+
+export function truncateLabel(text, maxLen = 28) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  return clean.length > maxLen ? `${clean.slice(0, maxLen)}…` : clean;
+}

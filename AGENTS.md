@@ -215,7 +215,7 @@ A change that alters features or behavior is done only when the following are sa
 
 These are places where the principles and the implementation diverge. If you find one, **do not silently fix it**; report it and confirm with the owner.
 
-1. **`workspace.js` and `modals.js` size** (see §5): `workspace.js` is ~2,980 lines and `modals.js` is ~1,350 lines. (Incremental extraction started on 2026-11-22: term-wrapping deduplicated in `render-helpers.js`, and virtual-window/scroll-anchoring pure math extracted to `js/core/virtual-window.js`.)
+1. **`workspace.js` and `modals.js` size** (see §5): `workspace.js` is ~1,680 lines and `modals.js` is ~1,420 lines. (Incremental extraction started on 2026-11-22; continued 2026-12-06 with `context-menu.js`, `machine-hints.js`, `quick-register-bar.js`, `selection-utils.js`, `clause-workbench.js`, `sentence-node.js`, `selection-context-menus.js`, and jsdom tests in `tests/ui-*.test.js` / `tests/machine-hints.test.js`. Earlier: term-wrapping deduplicated in `render-helpers.js`, and virtual-window/scroll-anchoring pure math extracted to `js/core/virtual-window.js`.)
 
 *(Note: `confirmedAlignment` initial 1:1 behavior was reviewed with the owner on 2026-11-22 and intentionally kept as-is; see `docs/decisions.md`.)*
 
