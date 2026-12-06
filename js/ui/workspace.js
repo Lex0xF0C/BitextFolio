@@ -3,6 +3,7 @@
  */
 
 import { createContextMenu } from './context-menu.js';
+import { renderGlossaryStrip, renderHintsStrip } from './machine-hints.js';
 import { computeGroupHints } from '../core/alignment.js';
 import { isListBlock } from '../core/block-parser.js';
 import {
@@ -2116,128 +2117,20 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
         { groupId: group.id, dismissedHints, literalText: groupLiteralText },
       );
 
-      if (
-        glossaryCheck.deprecatedUsed.length > 0 ||
-        glossaryCheck.fuzzyTypos.length > 0 ||
-        glossaryCheck.missingAccepted.length > 0 ||
-        glossaryCheck.matchedOk.length > 0 ||
-        glossaryCheck.dismissedFuzzyTypos.length > 0
-      ) {
-        const glossaryStrip = el('div', { className: 'glossary-strip' });
-        for (const item of glossaryCheck.deprecatedUsed) {
-          const rec =
-            item.entry.jaAccepted.length > 0
-              ? `（許容訳語: ${item.entry.jaAccepted.join(' / ')}）`
-              : '';
-          glossaryStrip.appendChild(
-            el('div', {
-              className: 'glossary-warning-line',
-              textContent: `⚠ 非推奨訳語の候補を検出: 「${item.foundDeprecated.join(', ')}」が含まれています ${rec}`,
-            }),
-          );
-        }
-        for (const item of glossaryCheck.fuzzyTypos) {
-          glossaryStrip.appendChild(
-            el('div', { className: 'hint-item-row' }, [
-              el('div', {
-                className: 'glossary-typo-line',
-                textContent: `⚠ 誤記・脱字の疑い: 「${item.span.text}」 (${item.span.diffSummary} / 登録: ${item.entry.enHeadword} ⇔ ${item.span.term})`,
-              }),
-              el('button', {
-                type: 'button',
-                className: 'btn btn-xs',
-                textContent: '許容・非表示',
-                title: '誤検出または意図的な表現として非表示にします（後で復元できます）',
-                onClick: () => store.dismissHint(item.hintId),
-              }),
-            ]),
-          );
-        }
-        for (const item of glossaryCheck.missingAccepted) {
-          glossaryStrip.appendChild(
-            el('div', {
-              className: 'glossary-warning-line',
-              textContent: `⚠ 登録訳語が未検出: 英語「${item.enHits.join(', ')}」に対応する許容訳語（${item.entry.jaAccepted.join(' / ')}）が和文に見当たりません`,
-            }),
-          );
-        }
-        if (glossaryCheck.matchedOk.length > 0) {
-          const okSummary = glossaryCheck.matchedOk
-            .map((m) => `${m.entry.enHeadword} ⇔ ${m.matchedAccepted.join('/') || '登録済'}`)
-            .join(' · ');
-          glossaryStrip.appendChild(
-            el('div', {
-              className: 'glossary-ok-line',
-              textContent: `ℹ 登録訳語を検出: ${okSummary}`,
-            }),
-          );
-        }
-        if (glossaryCheck.dismissedFuzzyTypos.length > 0) {
-          glossaryStrip.appendChild(
-            el('div', { className: 'hint-dismissed-row' }, [
-              el('span', {
-                className: 'meta-sep',
-                textContent: `非表示済みの誤記候補: ${glossaryCheck.dismissedFuzzyTypos.length}件`,
-              }),
-              el('button', {
-                type: 'button',
-                className: 'btn btn-ghost btn-xs',
-                textContent: '元に戻す',
-                onClick: () =>
-                  store.restoreHints(glossaryCheck.dismissedFuzzyTypos.map((d) => d.hintId)),
-              }),
-            ]),
-          );
-        }
-        groupEl.appendChild(glossaryStrip);
-      }
+      const strips = {
+        onDismiss: (id) => store.dismissHint(id),
+        onRestore: (ids) => store.restoreHints(ids),
+      };
+      const glossaryStrip = renderGlossaryStrip(glossaryCheck, strips);
+      if (glossaryStrip) groupEl.appendChild(glossaryStrip);
 
       const hintCheck = detectGroupHints(group, block, {
         duplicateJaIndex: currentDupJaIndex,
         dismissedHints,
       });
 
-      if (hintCheck.activeHints.length > 0 || hintCheck.dismissedList.length > 0) {
-        const hintsStrip = el('div', { className: 'hints-strip' });
-        for (const h of hintCheck.activeHints) {
-          hintsStrip.appendChild(
-            el('div', { className: 'hint-item-row' }, [
-              el('div', { className: 'hint-item-text' }, [
-                el('span', {
-                  className: h.severity === 'warning' ? 'hint-badge-warn' : 'hint-badge-info',
-                  textContent: `${h.severity === 'warning' ? '⚠' : 'ℹ'} ${h.title}:`,
-                }),
-                el('span', { textContent: ` ${h.detail}` }),
-              ]),
-              el('button', {
-                type: 'button',
-                className: 'btn btn-xs',
-                textContent: '許容・非表示',
-                title: 'このヒントを確認済みとして非表示にします（後で復元できます）',
-                onClick: () => store.dismissHint(h.id),
-              }),
-            ]),
-          );
-        }
-        if (hintCheck.dismissedList.length > 0) {
-          hintsStrip.appendChild(
-            el('div', { className: 'hint-dismissed-row' }, [
-              el('span', {
-                className: 'meta-sep',
-                textContent: `非表示済みのヒント: ${hintCheck.dismissedList.length}件`,
-              }),
-              el('button', {
-                type: 'button',
-                className: 'btn btn-ghost btn-xs',
-                textContent: '元に戻す',
-                onClick: () =>
-                  store.restoreHints(hintCheck.dismissedList.map((d) => d.id)),
-              }),
-            ]),
-          );
-        }
-        groupEl.appendChild(hintsStrip);
-      }
+      const hintsStrip = renderHintsStrip(hintCheck, strips);
+      if (hintsStrip) groupEl.appendChild(hintsStrip);
 
       const hints = computeGroupHints(enItems, jaItems);
       const hintParts = [];
