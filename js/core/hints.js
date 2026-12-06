@@ -5,6 +5,7 @@
  */
 
 import { computeDeterministicHash, stripInlineMarkup } from './markup.js';
+import { extractEnglishMonthNumbers, isJaMonthCoveredByEnglish } from './months.js';
 import { buildCharNgrams, jaccardSimilarity } from './tm.js';
 
 function normalizeForMatch(text, literalText = false) {
@@ -27,7 +28,7 @@ function extractNumbers(norm) {
   return [...new Set(tokens)];
 }
 
-function extractJaNumbers(norm) {
+function extractJaNumbers(norm, enMonths) {
   const results = [];
   const re = /\d+(?:[.,-]\d+)*(?:[a-zA-Z]\d+)?%?/g;
   let m;
@@ -39,6 +40,8 @@ function extractJaNumbers(norm) {
     if (/^\d$/.test(token) && /^(?:つ目|つ|個目|個|点目|点|回目|番目)/.test(after)) {
       continue;
     }
+    // English month name ("January") vs Japanese "1月": not an extra number.
+    if (isJaMonthCoveredByEnglish(token, after, enMonths)) continue;
     results.push(token);
   }
   return [...new Set(results)];
@@ -235,7 +238,7 @@ export function detectGroupHints(
     }
 
     // 5. Extra numbers in Japanese (contamination / typo check)
-    const jaNumbers = extractJaNumbers(jaPlain);
+    const jaNumbers = extractJaNumbers(jaPlain, extractEnglishMonthNumbers(enPlain));
     const extraJaNumbers = jaNumbers.filter((num) => !numberAppearsInText(num, enPlain));
     if (extraJaNumbers.length > 0) {
       pushHint(

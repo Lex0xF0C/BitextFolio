@@ -143,3 +143,13 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 - **Decision**: Cache glossary-issue and active-hint counts per block object (WeakMap), keyed also on glossary array, `jaNormOptions`, dismissed hints, and a fingerprint of duplicated-JA index entries.
 - **Reason**: H-key marker add froze the UI for seconds on large documents because each of ~3 refreshes recomputed all blocks. Blocks are immutable, so identity-keyed caching is exact; no thresholds or warning logic changed (P2 unaffected: no new rules, no new false positives).
 - **Rejected options**: Skipping stats on marker-only changes (fragile special-casing); debouncing renders (hides the cost, leaves other edits slow).
+
+---
+
+## 2026-12-06 — Month-name table for the JA extra-number check
+
+- **Decision**: Add a fixed 12-month table (full names and common abbreviations, `js/core/months.js`). In `EXTRA_JA_NUMBER`, a Japanese `N月` (also the first half of `N～M月`) is skipped when the English names month N. Capitalization is required so modal `may` / verb `march` do not count.
+- **Reason**: `January` in English vs `1月` in Japanese made the Japanese digit look like contamination (false positive). `MISSING_NUMBER` is unaffected because month words are not extracted as numbers.
+- **P3 check**: a rule table of 12 items (like the owner-approved irregular-form table), not a dictionary or corpus; owner requested "保有" of month data on 2026-12-06. Not persisted, so saved data and old versions are compatible.
+- **False positives/negatives**: a capitalized `May`/`March` at sentence start can exempt a coincidental `5月`/`3月` in the Japanese (a missed warning, narrow). Wrong month (`January` vs `2月`) still warns.
+- **Rejected**: exempting every `N月` regardless of English (hides real mismatches); kanji-numeral months (`十二月`) are not digits so were never flagged.

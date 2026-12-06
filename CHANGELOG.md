@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first). Rel
 
 ## Unreleased
 
+- Number check: when the English text names a month (`January`, `Jan.`, `Sept.` ...) and the Japanese writes it as `N月` (e.g. `1月`, `1～3月`), the Japanese number is no longer reported as `EXTRA_JA_NUMBER` ("英文にない数値の混入疑い"). Backed by a fixed 12-month table in `js/core/months.js`. Only the matching month number is exempt; saved data format unchanged. Tests: `tests/months.test.js`.
+
 - "Merge with next block + boundary sentence" (and plain block merge) renumbered every block with a fresh copy, which discarded all cached checks and forced a full recompute. Renumbering now copies only blocks whose index changed and carries their cached results over (`renumberBlocks` in `js/core/block-checks.js`). Results unchanged.
 
 - Fixed multi-second freeze when pressing H (marker) on large documents. Cause: every UI refresh (marker add, toast show, toast hide = 3 per keypress) recomputed glossary matching and hint detection for every block via `computeProjectStats` and the sidebar. These per-block results are now memoized by block identity (`js/core/block-checks.js`), and `buildDuplicateJaIndex` caches per-block entries, so a marker edit re-checks only that block. Warning results are unchanged; saved data format unchanged. Tests: `tests/perf-markers.test.js`.
