@@ -17,9 +17,10 @@ import {
   suggestHintedGroups,
   syncBlockMeta,
 } from './alignment.js';
-import { checkGroupGlossary, DEFAULT_JA_NORM_OPTIONS } from './glossary.js';
+import { countActiveHintGroups, countGlossaryIssueGroups } from './block-checks.js';
+import { DEFAULT_JA_NORM_OPTIONS } from './glossary.js';
 import { buildBlockHashes } from './hash-diff.js';
-import { buildDuplicateJaIndex, detectGroupHints } from './hints.js';
+import { buildDuplicateJaIndex } from './hints.js';
 import { normalizeMarkerRanges } from './markers.js';
 import { stripInlineMarkup } from './markup.js';
 import { CURRENT_SCHEMA_VERSION } from './schema.js';
@@ -619,31 +620,11 @@ export function computeProjectStats(
         (group.enIds || []).some((id) => (enMap.get(id)?.markers || []).length > 0) ||
         (group.jaIds || []).some((id) => (jaMap.get(id)?.markers || []).length > 0);
       if (hasSentenceMarkers) markedGroups += 1;
-
-      if (glossaryEntries && glossaryEntries.length > 0) {
-        const enPlain = (group.enIds || []).map((id) => enMap.get(id)?.plainText || '').join(' ');
-        const jaPlain = (group.jaIds || []).map((id) => jaMap.get(id)?.plainText || '').join(' ');
-        const literalText =
-          (group.enIds || []).some((id) => Boolean(enMap.get(id)?.literalText)) ||
-          (group.jaIds || []).some((id) => Boolean(jaMap.get(id)?.literalText));
-        const gCheck = checkGroupGlossary(enPlain, jaPlain, glossaryEntries, jaNormOptions, {
-          groupId: group.id,
-          dismissedHints,
-          literalText,
-        });
-        if (gCheck.hasIssues) {
-          glossaryWarningGroups += 1;
-        }
-      }
-
-      const hCheck = detectGroupHints(group, block, {
-        duplicateJaIndex: dupJaIdx,
-        dismissedHints,
-      });
-      if (hCheck.hasActiveHints) {
-        hintWarningGroups += 1;
-      }
     }
+
+    // Per-block counts are memoized (see block-checks.js) so a marker edit re-checks one block.
+    glossaryWarningGroups += countGlossaryIssueGroups(block, glossaryEntries, jaNormOptions, dismissedHints);
+    hintWarningGroups += countActiveHintGroups(block, dupJaIdx, dismissedHints);
   }
 
   const completedGroups = verifiedGroups;

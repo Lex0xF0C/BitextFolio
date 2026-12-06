@@ -135,3 +135,11 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 - **Decision**: Never bundle dictionaries, corpora, LLMs, or ML models (`P3`); keep all processing 100% browser-local with `connect-src 'none'` (`P4`); use zero-build native ES Modules with relative paths (`P6`); reserve `verified`, green, and `✓` strictly for human actions (`P1`).
 - **Reason**: Documents under review may be confidential, and human reviewers must be able to inspect why every warning appeared without being misled by machine-generated "OK" signals.
 - **Rejected options**: Using client-side ML weights, external translation APIs, or build-step bundlers required for production deployment.
+
+---
+
+## 2026-12-06 — Memoize per-block glossary/hint checks by block identity
+
+- **Decision**: Cache glossary-issue and active-hint counts per block object (WeakMap), keyed also on glossary array, `jaNormOptions`, dismissed hints, and a fingerprint of duplicated-JA index entries.
+- **Reason**: H-key marker add froze the UI for seconds on large documents because each of ~3 refreshes recomputed all blocks. Blocks are immutable, so identity-keyed caching is exact; no thresholds or warning logic changed (P2 unaffected: no new rules, no new false positives).
+- **Rejected options**: Skipping stats on marker-only changes (fragile special-casing); debouncing renders (hides the cost, leaves other edits slow).

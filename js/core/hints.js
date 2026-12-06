@@ -74,32 +74,50 @@ function extractAcronymsAndCodes(norm) {
 export function buildDuplicateJaIndex(blocks) {
   const index = new Map();
   for (const blk of blocks || []) {
-    const enMap = new Map((blk.enSentences || []).map((s) => [s.id, s]));
-    const jaMap = new Map((blk.jaSentences || []).map((s) => [s.id, s]));
-    for (const grp of blk.groups || []) {
-      const jaLiteral = (grp.jaIds || []).some((id) => Boolean(jaMap.get(id)?.literalText));
-      const enLiteral = (grp.enIds || []).some((id) => Boolean(enMap.get(id)?.literalText));
-      const jaPlain = normalizeForMatch(
-        (grp.jaIds || []).map((id) => jaMap.get(id)?.plainText || '').join(' '),
-        jaLiteral,
-      );
-      if (jaPlain.length < 12) continue;
-      const enPlain = normalizeForMatch(
-        (grp.enIds || []).map((id) => enMap.get(id)?.plainText || '').join(' '),
-        enLiteral,
-      );
+    for (const { jaPlain, entry } of blockDuplicateEntries(blk)) {
       const list = index.get(jaPlain) || [];
-      list.push({
+      list.push(entry);
+      index.set(jaPlain, list);
+    }
+  }
+  return index;
+}
+
+// Per-block index contributions are cached by block identity (blocks are immutable), so
+// rebuilding the index after editing one block only recomputes that block.
+const blockEntriesCache = new WeakMap();
+
+function blockDuplicateEntries(blk) {
+  const cached = blockEntriesCache.get(blk);
+  if (cached) return cached;
+  const out = [];
+  const enMap = new Map((blk.enSentences || []).map((s) => [s.id, s]));
+  const jaMap = new Map((blk.jaSentences || []).map((s) => [s.id, s]));
+  for (const grp of blk.groups || []) {
+    const jaLiteral = (grp.jaIds || []).some((id) => Boolean(jaMap.get(id)?.literalText));
+    const enLiteral = (grp.enIds || []).some((id) => Boolean(enMap.get(id)?.literalText));
+    const jaPlain = normalizeForMatch(
+      (grp.jaIds || []).map((id) => jaMap.get(id)?.plainText || '').join(' '),
+      jaLiteral,
+    );
+    if (jaPlain.length < 12) continue;
+    const enPlain = normalizeForMatch(
+      (grp.enIds || []).map((id) => enMap.get(id)?.plainText || '').join(' '),
+      enLiteral,
+    );
+    out.push({
+      jaPlain,
+      entry: {
         groupId: grp.id,
         blockId: blk.id,
         blockIndex: blk.index,
         enPlain,
         enNgrams: buildCharNgrams(enPlain, 3, { literalText: enLiteral }),
-      });
-      index.set(jaPlain, list);
-    }
+      },
+    });
   }
-  return index;
+  blockEntriesCache.set(blk, out);
+  return out;
 }
 
 /**

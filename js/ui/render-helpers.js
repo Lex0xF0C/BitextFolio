@@ -177,8 +177,8 @@ export function renderClauseFragment(
   return frag;
 }
 
-import { checkGroupGlossary, DEFAULT_JA_NORM_OPTIONS } from '../core/glossary.js';
-import { detectGroupHints } from '../core/hints.js';
+import { countActiveHintGroups, countGlossaryIssueGroups } from '../core/block-checks.js';
+import { DEFAULT_JA_NORM_OPTIONS } from '../core/glossary.js';
 
 export function blockHasGlossaryIssues(
   block,
@@ -186,27 +186,11 @@ export function blockHasGlossaryIssues(
   jaNormOptions = DEFAULT_JA_NORM_OPTIONS,
   dismissedHints = {},
 ) {
-  if (!glossary || glossary.length === 0) return false;
-  const enMap = new Map((block.enSentences || []).map((s) => [s.id, s]));
-  const jaMap = new Map((block.jaSentences || []).map((s) => [s.id, s]));
-  return (block.groups || []).some((g) => {
-    const enPlain = (g.enIds || []).map((id) => enMap.get(id)?.plainText || '').join(' ');
-    const jaPlain = (g.jaIds || []).map((id) => jaMap.get(id)?.plainText || '').join(' ');
-    const literalText =
-      (g.enIds || []).some((id) => Boolean(enMap.get(id)?.literalText)) ||
-      (g.jaIds || []).some((id) => Boolean(jaMap.get(id)?.literalText));
-    return checkGroupGlossary(enPlain, jaPlain, glossary, jaNormOptions, {
-      groupId: g.id,
-      dismissedHints,
-      literalText,
-    }).hasIssues;
-  });
+  return countGlossaryIssueGroups(block, glossary, jaNormOptions, dismissedHints) > 0;
 }
 
 export function blockHasActiveHints(block, duplicateJaIndex = null, dismissedHints = {}) {
-  return (block.groups || []).some(
-    (g) => detectGroupHints(g, block, { duplicateJaIndex, dismissedHints }).hasActiveHints,
-  );
+  return countActiveHintGroups(block, duplicateJaIndex, dismissedHints) > 0;
 }
 
 export function blockHasMarkersOrTempNoOmission(block) {
