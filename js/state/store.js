@@ -34,6 +34,7 @@ import {
   updateSentenceTextInBlock,
 } from '../core/document-builder.js';
 import { DEFAULT_JA_NORM_OPTIONS, SAMPLE_GLOSSARY_ENTRIES } from '../core/glossary.js';
+import { planLegacyTmMerge } from '../core/glossary-entry.js';
 import { reconcileReloadedBlocks } from '../core/hash-diff.js';
 import { migrateProject } from '../core/schema.js';
 import { DEFAULT_ABBREVIATIONS } from '../core/sentence-splitter.js';
@@ -186,41 +187,13 @@ export function createAppStore() {
     // One-time migration: merge legacy short phrase TM entries into unified glossary/TM store
     const tmMigrated = await getSetting('tmMigratedToUnified', false);
     if (!tmMigrated && state.tmRecords.length > 0) {
-      const existingByLower = new Map(
-        state.glossary.map((g) => [(g.enHeadword || '').trim().toLowerCase(), g]),
-      );
-      let migratedCount = 0;
-      for (const rec of state.tmRecords) {
-        const cleanEn = String(rec?.enPlain || '').trim();
-        const cleanJa = String(rec?.jaPlain || '').trim();
-        if (!cleanEn || !cleanJa) continue;
-        const wordCount = cleanEn.split(/\s+/).length;
-        const looksLikeFullSentence = wordCount > 5 || /[.!?。！？]$/.test(cleanEn);
-        if (looksLikeFullSentence) continue;
-        const key = cleanEn.toLowerCase();
-        const existing = existingByLower.get(key);
-        if (existing) {
-          if (!existing.jaAccepted.includes(cleanJa)) {
-            const updated = { ...existing, jaAccepted: [...existing.jaAccepted, cleanJa] };
-            await saveGlossaryEntry(updated);
-            existingByLower.set(key, updated);
-          }
-        } else {
-          const entry = {
-            id: nextLocalId('glo'),
-            enHeadword: cleanEn,
-            enVariants: [],
-            jaAccepted: [cleanJa],
-            jaDeprecated: [],
-            caseSensitive: /^[A-Z0-9-]+$/.test(cleanEn),
-            notes: rec.sourceDocTitle ? `旧TMより統合 (${rec.sourceDocTitle})` : '旧TMより統合',
-          };
-          await saveGlossaryEntry(entry);
-          existingByLower.set(key, entry);
-        }
-        await deleteTmRecord(rec.id);
-        migratedCount += 1;
-      }
+      const { upserts, consumedRecordIds } = planLegacyTmMerge(state.glossary, state.tmRecords, {
+        newEntryNotes: (rec) => (rec.sourceDocTitle ? `旧TMより統合 (${rec.sourceDocTitle})` : '旧TMより統合'),
+        idFactory: () => nextLocalId('glo'),
+      });
+      for (const entry of upserts) await saveGlossaryEntry(entry);
+      for (const id of consumedRecordIds) await deleteTmRecord(id);
+      const migratedCount = consumedRecordIds.length;
       if (migratedCount > 0) {
         state.glossary = await listGlossaryEntries();
         state.tmRecords = await listTmRecords();
@@ -436,40 +409,12 @@ export function createAppStore() {
         state.glossaryRevision += 1;
       }
       if (Array.isArray(tmRecords) && tmRecords.length > 0) {
-        const existingByLower = new Map(
-          state.glossary.map((g) => [(g.enHeadword || '').trim().toLowerCase(), g]),
-        );
-        let mergedFromBackup = false;
-        for (const rec of tmRecords) {
-          const cleanEn = String(rec?.enPlain || '').trim();
-          const cleanJa = String(rec?.jaPlain || '').trim();
-          if (!cleanEn || !cleanJa) continue;
-          const wordCount = cleanEn.split(/\s+/).length;
-          if (wordCount > 5 || /[.!?。！？]$/.test(cleanEn)) continue;
-          const key = cleanEn.toLowerCase();
-          const existing = existingByLower.get(key);
-          if (existing) {
-            if (!existing.jaAccepted.includes(cleanJa)) {
-              const updated = { ...existing, jaAccepted: [...existing.jaAccepted, cleanJa] };
-              await saveGlossaryEntry(updated);
-              existingByLower.set(key, updated);
-              mergedFromBackup = true;
-            }
-          } else {
-            const entry = {
-              id: nextLocalId('glo'),
-              enHeadword: cleanEn,
-              enVariants: [],
-              jaAccepted: [cleanJa],
-              jaDeprecated: [],
-              caseSensitive: /^[A-Z0-9-]+$/.test(cleanEn),
-              notes: 'JSONバックアップより取込',
-            };
-            await saveGlossaryEntry(entry);
-            existingByLower.set(key, entry);
-            mergedFromBackup = true;
-          }
-        }
+        const { upserts } = planLegacyTmMerge(state.glossary, tmRecords, {
+          newEntryNotes: () => 'JSONバックアップより取込',
+          idFactory: () => nextLocalId('glo'),
+        });
+        for (const entry of upserts) await saveGlossaryEntry(entry);
+        const mergedFromBackup = upserts.length > 0;
         if (mergedFromBackup) {
           state.glossary = await listGlossaryEntries();
           state.glossaryRevision += 1;

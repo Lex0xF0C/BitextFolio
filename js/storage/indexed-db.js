@@ -3,6 +3,8 @@
  * Includes safe localStorage fallback if IndexedDB is unavailable.
  */
 
+import { normalizeGlossaryEntry } from '../core/glossary-entry.js';
+
 const DB_NAME = 'bilingual_review_workbench_v1';
 const DB_VERSION = 3;
 const STORE_PROJECTS = 'projects';
@@ -136,10 +138,12 @@ export async function setSetting(key, value) {
 export async function listGlossaryEntries() {
   try {
     const items = await runTx(STORE_GLOSSARY, 'readonly', (s) => s.getAll());
-    return (items || []).sort((a, b) => (a.enHeadword || '').localeCompare(b.enHeadword || ''));
+    return (items || [])
+      .map(normalizeGlossaryEntry)
+      .sort((a, b) => (a.enHeadword || '').localeCompare(b.enHeadword || ''));
   } catch {
     const fb = readFallback();
-    return Object.values(fb.glossary).sort((a, b) =>
+    return Object.values(fb.glossary).map(normalizeGlossaryEntry).sort((a, b) =>
       (a.enHeadword || '').localeCompare(b.enHeadword || ''),
     );
   }

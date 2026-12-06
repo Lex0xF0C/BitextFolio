@@ -73,3 +73,43 @@ test('storage names are a compatibility contract (changing them orphans users da
   const guards = (src.match(/objectStoreNames\.contains\(/g) || []).length;
   assert.equal(guards, creates);
 });
+
+import { normalizeGlossaryEntry, planLegacyTmMerge } from '../js/core/glossary-entry.js';
+
+test('normalizeGlossaryEntry fills defaults for old entries without changing existing values', () => {
+  const n = normalizeGlossaryEntry({ id: 'g', enHeadword: 'triage', jaAccepted: ['トリアージ'], custom: 1 });
+  assert.deepEqual(n.enVariants, []);
+  assert.deepEqual(n.jaDeprecated, []);
+  assert.equal(n.exactMatch, false);
+  assert.equal(n.caseSensitive, false);
+  assert.equal(n.notes, '');
+  assert.equal(n.custom, 1);
+  assert.deepEqual(n.jaAccepted, ['トリアージ']);
+  assert.deepEqual(normalizeGlossaryEntry(n), n);
+  const keep = normalizeGlossaryEntry({ id: 'g', enHeadword: 'x', exactMatch: true, caseSensitive: true, notes: 'n' });
+  assert.equal(keep.exactMatch, true);
+  assert.equal(keep.caseSensitive, true);
+  assert.equal(keep.notes, 'n');
+  assert.deepEqual(normalizeGlossaryEntry({ id: 'g', jaAccepted: 'と' }).jaAccepted, ['と']);
+});
+
+test('planLegacyTmMerge merges short phrases only, skipping sentences and tolerating old entries', () => {
+  let n = 0;
+  const { upserts, consumedRecordIds } = planLegacyTmMerge(
+    [{ id: 'g1', enHeadword: 'Triage' }, { id: 'g2', enHeadword: 'patch', jaAccepted: ['パッチ'] }],
+    [
+      { id: 't1', enPlain: 'triage', jaPlain: 'トリアージ' },
+      { id: 't2', enPlain: 'patch', jaPlain: 'パッチ' },
+      { id: 't3', enPlain: 'API', jaPlain: 'API' },
+      { id: 't4', enPlain: 'This is a whole sentence.', jaPlain: 'これは文です。' },
+      { id: 't5', enPlain: '', jaPlain: 'x' },
+    ],
+    { newEntryNotes: () => 'memo', idFactory: () => `new${++n}` },
+  );
+  assert.deepEqual(consumedRecordIds, ['t1', 't2', 't3']);
+  assert.equal(upserts.length, 2);
+  assert.deepEqual(upserts[0].jaAccepted, ['トリアージ']); // old entry without jaAccepted does not crash
+  assert.equal(upserts[1].id, 'new1');
+  assert.equal(upserts[1].caseSensitive, true);
+  assert.equal(upserts[1].notes, 'memo');
+});
