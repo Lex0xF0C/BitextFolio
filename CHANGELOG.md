@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-06
 
+- Phase 3 (UI) step 3: extracted the quick-register bar (`js/ui/quick-register-bar.js`) and browser-selection helpers (`js/ui/selection-utils.js`) from `js/ui/workspace.js` (behavior unchanged; jsdom tests added). `workspace.js` 2,891 -> 2,686 lines.
+
 - Phase 3 (UI) step 2: extracted the glossary strip and hint strip rendering from `js/ui/workspace.js` into `js/ui/machine-hints.js` (centralizes machine-hint wording/looks for P1 / section 4; behavior unchanged) with jsdom tests for wording, neutral info styling, and dismiss/restore callbacks. `workspace.js` 2,998 -> 2,891 lines.
 
 - Phase 3 (UI) step 1: added jsdom (pinned ^26 so it runs on Node 20; jsdom 31 does not) as a dev-only dependency (owner approved 2026-12-06) and `tests/ui-smoke.test.js`, which boots the real app and checks the sample document renders and that statuses change only on human key presses. CI now runs `npm ci` first. Extracted the context menu from `js/ui/workspace.js` into `js/ui/context-menu.js` (behavior unchanged). Not shipped: jsdom is dev-only.

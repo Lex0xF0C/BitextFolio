@@ -3,6 +3,12 @@
  */
 
 import { createContextMenu } from './context-menu.js';
+import {
+  clearBrowserSelection,
+  getSelectedTextInsideCell,
+  getSelectionOffsetsInSentence,
+} from './selection-utils.js';
+import { renderQuickRegisterBar } from './quick-register-bar.js';
 import { renderGlossaryStrip, renderHintsStrip } from './machine-hints.js';
 import { computeGroupHints } from '../core/alignment.js';
 import { isListBlock } from '../core/block-parser.js';
@@ -263,102 +269,6 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
         targetInput.select();
       }
     });
-  }
-
-  function getPlainOffsetInContainer(containerEl, boundaryNode, boundaryOffset) {
-    if (!containerEl || !containerEl.contains(boundaryNode)) return null;
-    let offset = 0;
-    let done = false;
-    function walk(node) {
-      if (done) return;
-      if (node === boundaryNode) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          offset += Math.min(boundaryOffset, node.textContent.length);
-          done = true;
-          return;
-        }
-        const children = node.childNodes;
-        const limit = Math.min(boundaryOffset, children.length);
-        for (let i = 0; i < limit; i += 1) {
-          offset += children[i].textContent.length;
-        }
-        done = true;
-        return;
-      }
-      if (node.nodeType === Node.TEXT_NODE) {
-        offset += node.textContent.length;
-      } else {
-        for (const child of node.childNodes) {
-          walk(child);
-          if (done) return;
-        }
-      }
-    }
-    walk(containerEl);
-    return offset;
-  }
-
-  function getSelectionOffsetsInSentence(sentenceTextEl) {
-    if (!sentenceTextEl) return null;
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-    const range = sel.getRangeAt(0);
-    if (typeof range.intersectsNode === 'function' && !range.intersectsNode(sentenceTextEl)) {
-      return null;
-    }
-
-    const totalLen = sentenceTextEl.textContent.length;
-    if (totalLen === 0) return null;
-
-    let start = getPlainOffsetInContainer(sentenceTextEl, range.startContainer, range.startOffset);
-    let end = getPlainOffsetInContainer(sentenceTextEl, range.endContainer, range.endOffset);
-
-    if (start === null) {
-      const containerRange = document.createRange();
-      containerRange.selectNodeContents(sentenceTextEl);
-      if (range.compareBoundaryPoints(Range.START_TO_START, containerRange) <= 0) {
-        start = 0;
-      } else {
-        return null;
-      }
-    }
-    if (end === null) {
-      const containerRange = document.createRange();
-      containerRange.selectNodeContents(sentenceTextEl);
-      if (range.compareBoundaryPoints(Range.END_TO_END, containerRange) >= 0) {
-        end = totalLen;
-      } else {
-        return null;
-      }
-    }
-
-    if (end <= start) return null;
-    const text = sentenceTextEl.textContent.slice(start, end);
-    if (!text.trim()) return null;
-    return { start, end, text };
-  }
-
-  function clearBrowserSelection() {
-    const sel = window.getSelection();
-    if (sel && typeof sel.removeAllRanges === 'function') {
-      sel.removeAllRanges();
-    }
-  }
-
-  function getSelectedTextInsideCell(cellEl, clickedSentenceEl) {
-    const sel = window.getSelection();
-    if (sel && !sel.isCollapsed) {
-      const text = sel.toString().trim();
-      if (text && sel.anchorNode && cellEl.contains(sel.anchorNode)) {
-        return { text, fromSelection: true };
-      }
-    }
-    if (clickedSentenceEl) {
-      const txtNode = clickedSentenceEl.querySelector('.sentence-text');
-      const sentenceText = txtNode ? txtNode.textContent.trim() : '';
-      if (sentenceText) return { text: sentenceText, fromSelection: false };
-    }
-    return { text: '', fromSelection: false };
   }
 
   function handleCellContextMenu(e, block, group, lang, enPlain, jaPlain) {
@@ -1957,134 +1867,19 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       }
 
       if (quickRegisterState && quickRegisterState.groupId === group.id) {
-        const qState = quickRegisterState;
-        const enQuickInput = el('input', {
-          type: 'text',
-          className: 'text-input',
-          value: qState.enText,
-          placeholder: '登録する英語の単語・語句を入力...',
-          'aria-label': '登録する英語語句',
-          onInput: (ev) => {
-            qState.enText = ev.target.value;
-          },
-        });
-        const jaQuickInput = el('input', {
-          type: 'text',
-          className: 'text-input',
-          value: qState.jaText,
-          dataset: { quickRegJa: group.id },
-          placeholder: '対応する日本語訳を入力（| で複数可）または下の候補をクリック...',
-          'aria-label': '登録する日本語訳',
-          onInput: (ev) => {
-            qState.jaText = ev.target.value;
-          },
-        });
-
-        const exactQuickCheck = el('input', {
-          type: 'checkbox',
-          checked: Boolean(qState.exactMatch),
-          onChange: (ev) => {
-            qState.exactMatch = ev.target.checked;
-          },
-        });
-
-        const submitQuick = async () => {
-          const enVal = enQuickInput.value.trim();
-          const jaVal = jaQuickInput.value.trim();
-          if (!enVal || !jaVal) {
-            store.showToast('英語語句と日本語訳の両方を入力してください', true);
-            return;
-          }
-          const ok = await store.registerTermPair({
-            enHeadword: enVal,
-            jaAccepted: jaVal.split(/[|;；、,]/).map((s) => s.trim()).filter(Boolean),
-            caseSensitive: /^[A-Z0-9-]+$/.test(enVal),
-            exactMatch: exactQuickCheck.checked,
-            notes: '本文から登録',
-            mergeIfExists: true,
-          });
-          if (ok) quickRegisterState = null;
-          renderVisibleWindow(true);
-        };
-
-        const onQuickKey = (ev) => {
-          if (ev.key === 'Enter') {
-            ev.preventDefault();
-            submitQuick();
-          } else if (ev.key === 'Escape') {
-            ev.preventDefault();
-            quickRegisterState = null;
-            renderVisibleWindow(true);
-          }
-        };
-        enQuickInput.addEventListener('keydown', onQuickKey);
-        jaQuickInput.addEventListener('keydown', onQuickKey);
-
-        const chipsRow =
-          qState.jaSuggestions && qState.jaSuggestions.length > 0
-            ? el('div', { className: 'toolbar-group' }, [
-                el('span', { className: 'meta-sep', textContent: 'この枠の和文候補:' }),
-                ...qState.jaSuggestions.map((cand) =>
-                  el('button', {
-                    type: 'button',
-                    className: 'btn btn-xs candidate-chip-btn',
-                    textContent: cand,
-                    onClick: () => {
-                      qState.jaText = cand;
-                      jaQuickInput.value = cand;
-                      jaQuickInput.focus();
-                    },
-                  }),
-                ),
-              ])
-            : null;
-
         groupEl.appendChild(
-          el('div', { className: 'quick-register-bar' }, [
-            el('div', { className: 'ja-block-editor-header' }, [
-              el('strong', { textContent: '翻訳メモリ・用語集に登録（単語・語句ペア）' }),
-              el('button', {
-                type: 'button',
-                className: 'btn btn-xs',
-                textContent: '閉じる',
-                onClick: () => {
-                  quickRegisterState = null;
-                  renderVisibleWindow(true);
-                },
-              }),
-            ]),
-            el('div', { className: 'glossary-form-grid' }, [
-              el('div', { className: 'form-field' }, [
-                el('label', { className: 'form-label', textContent: '英語語句（EN）' }),
-                enQuickInput,
-              ]),
-              el('div', { className: 'form-field' }, [
-                el('label', { className: 'form-label', textContent: '日本語訳（JA）' }),
-                jaQuickInput,
-              ]),
-            ]),
-            chipsRow,
-            el('div', { className: 'toolbar-group' }, [
-              el(
-                'label',
-                {
-                  className: 'checkbox-label',
-                  title:
-                    'ONにすると複数形や-ed/-ing等の自動語幹展開を行わず、登録した英語表記に完全一致する箇所のみに反応します',
-                },
-                [
-                  exactQuickCheck,
-                  document.createTextNode('単複・活用を区別する（厳密一致）'),
-                ],
-              ),
-              el('button', {
-                type: 'button',
-                className: 'btn btn-primary btn-xs',
-                textContent: '翻訳メモリ・用語集に登録 (Enter)',
-                onClick: submitQuick,
-              }),
-            ]),
-          ]),
+          renderQuickRegisterBar(quickRegisterState, group.id, {
+            registerTermPair: (input) => store.registerTermPair(input),
+            showToast: (msg, isError) => store.showToast(msg, isError),
+            onClose: () => {
+              quickRegisterState = null;
+              renderVisibleWindow(true);
+            },
+            onRegistered: (ok) => {
+              if (ok) quickRegisterState = null;
+              renderVisibleWindow(true);
+            },
+          }),
         );
       }
 
