@@ -4,7 +4,7 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-06
 
-- Phase 3 (UI) step 1: added jsdom as a dev-only dependency (owner approved 2026-12-06) and `tests/ui-smoke.test.js`, which boots the real app and checks the sample document renders and that statuses change only on human key presses. CI now runs `npm ci` first. Extracted the context menu from `js/ui/workspace.js` into `js/ui/context-menu.js` (behavior unchanged). Not shipped: jsdom is dev-only.
+- Phase 3 (UI) step 1: added jsdom (pinned ^26 so it runs on Node 20; jsdom 31 does not) as a dev-only dependency (owner approved 2026-12-06) and `tests/ui-smoke.test.js`, which boots the real app and checks the sample document renders and that statuses change only on human key presses. CI now runs `npm ci` first. Extracted the context menu from `js/ui/workspace.js` into `js/ui/context-menu.js` (behavior unchanged). Not shipped: jsdom is dev-only.
 
 - Phase 2 (extraction 2): moved the glossary list search filter out of `js/ui/modals.js` into pure `filterGlossaryEntries` (`js/core/glossary-entry.js`) with tests; behavior unchanged.
 
