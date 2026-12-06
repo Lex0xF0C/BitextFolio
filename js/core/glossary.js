@@ -7,6 +7,9 @@
 import { nextLocalId } from './alignment.js';
 import { computeDeterministicHash, stripInlineMarkup } from './markup.js';
 
+/** @typedef {{ normalizeWidth?: boolean, normalizeLongVowel?: boolean, normalizeOkurigana?: boolean, fuzzyTypoCheck?: boolean, fuzzyMinLength?: number }} JaNormOptions */
+
+/** @type {JaNormOptions} */
 export const DEFAULT_JA_NORM_OPTIONS = {
   normalizeWidth: true,
   normalizeLongVowel: true,
@@ -331,7 +334,7 @@ function matchEnglishPhrase(textTokens, phrase, caseSensitive, useInflection) {
 /**
  * Finds exact plainText character spans for an English glossary/TM entry.
  * @param {string} enPlainText
- * @param {{ enHeadword: string, enVariants?: string[], caseSensitive?: boolean }} entry
+ * @param {{ enHeadword: string, enVariants?: string[], caseSensitive?: boolean, exactMatch?: boolean }} entry
  * @returns {Array<{ start: number, end: number, text: string }>}
  */
 export function findEnglishGlossarySpans(enPlainText, entry) {
@@ -371,7 +374,7 @@ export function findEnglishGlossarySpans(enPlainText, entry) {
  * Checks whether an English glossary entry matches inside plain English text.
  * Supports multi-word phrases, deterministic inflection matching, and manual variants.
  * @param {string} enPlainText
- * @param {{ enHeadword: string, enVariants?: string[], caseSensitive?: boolean }} entry
+ * @param {{ enHeadword: string, enVariants?: string[], caseSensitive?: boolean, exactMatch?: boolean }} entry
  */
 export function findEnglishGlossaryMatches(enPlainText, entry) {
   return [...new Set(findEnglishGlossarySpans(enPlainText, entry).map((s) => s.text))];
@@ -380,7 +383,7 @@ export function findEnglishGlossaryMatches(enPlainText, entry) {
 /**
  * Normalizes Japanese text for variant-tolerant matching.
  * @param {string} text
- * @param {{ normalizeWidth?: boolean, normalizeLongVowel?: boolean, normalizeOkurigana?: boolean }} [options]
+ * @param {JaNormOptions} [options]
  */
 export function normalizeJapaneseText(text, options = DEFAULT_JA_NORM_OPTIONS) {
   // Single implementation shared with the offset-tracking normalizer so that the
@@ -511,7 +514,7 @@ function normalizeJapaneseWithMap(plainText, options = DEFAULT_JA_NORM_OPTIONS) 
  * Finds exact [start, end) character spans in `jaPlainText` matching `term` under `jaNormOptions`.
  * @param {string} jaPlainText
  * @param {string} term
- * @param {{ normalizeWidth?: boolean, normalizeLongVowel?: boolean, normalizeOkurigana?: boolean }} [jaNormOptions]
+ * @param {JaNormOptions} [jaNormOptions]
  * @returns {Array<{ start: number, end: number, text: string }>}
  */
 export function findJapaneseTermSpans(jaPlainText, term, jaNormOptions = DEFAULT_JA_NORM_OPTIONS) {
@@ -623,7 +626,7 @@ function describeFuzzyOps(ops) {
  * in Japanese translations relative to a registered term.
  * @param {string} jaPlainText
  * @param {string} term
- * @param {{ normalizeWidth?: boolean, normalizeLongVowel?: boolean, normalizeOkurigana?: boolean, fuzzyTypoCheck?: boolean, fuzzyMinLength?: number }} [jaNormOptions]
+ * @param {JaNormOptions} [jaNormOptions]
  * @returns {Array<{ start: number, end: number, text: string, edits: number, diffSummary: string, term: string }>}
  */
 export function findJapaneseFuzzyTermSpans(

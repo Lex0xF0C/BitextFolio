@@ -234,8 +234,8 @@ export function splitTokensByMarkers(tokens, markers) {
  * Splits inline markup tokens across manual markers, temporary clause-pair spans,
  * and registered TM/glossary term spans.
  * @param {Array<{type: string, value: string}>} tokens
- * @param {{markers?: Array<{start:number,end:number}>, pending?: Array<{start:number,end:number}>, checked?: Array<{start:number,end:number}>, terms?: Array<{start:number,end:number,status?:'matched'|'deprecated',title?:string}>}} layers
- * @returns {Array<{type: string, value: string, marked: boolean, clauseState: 'none'|'pending'|'checked', termState: 'none'|'matched'|'deprecated', termTitle: string}>}
+ * @param {{markers?: Array<{start:number,end:number}>, pending?: Array<{start:number,end:number}>, checked?: Array<{start:number,end:number}>, terms?: Array<{start:number,end:number,status?:'matched'|'deprecated'|'typo',title?:string}>}} layers
+ * @returns {Array<{type: string, value: string, marked: boolean, clauseState: 'none'|'pending'|'checked', termState: 'none'|'matched'|'deprecated'|'typo', termTitle: string}>}
  */
 export function splitTokensByHighlights(tokens, layers = {}) {
   if (!Array.isArray(tokens) || tokens.length === 0) return [];
@@ -341,8 +341,8 @@ export function splitTokensByHighlights(tokens, layers = {}) {
  * @param {Array<{start: number, end: number}>} markers
  * @param {number} rangeStart
  * @param {number} rangeEnd
- * @param {Array<{start:number,end:number,status?:'matched'|'deprecated',title?:string}>} [terms]
- * @returns {Array<{type: string, value: string, marked: boolean, termState: 'none'|'matched'|'deprecated', termTitle: string}>}
+ * @param {Array<{start:number,end:number,status?:'matched'|'deprecated'|'typo',title?:string}>} [terms]
+ * @returns {Array<{type: string, value: string, marked: boolean, termState: 'none'|'matched'|'deprecated'|'typo', termTitle: string}>}
  */
 export function sliceTokensByRange(tokens, markers, rangeStart, rangeEnd, terms = []) {
   if (!Array.isArray(tokens) || tokens.length === 0) return [];

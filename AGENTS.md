@@ -155,6 +155,7 @@ Requires Node.js 20+. Do not test via `file://` (ES Modules fail to load); serve
 1. **Unit tests**
    ```bash
    node --test tests/*.test.js
+   npm run lint   # tsc: js/core is type-checked via JSDoc (tsconfig.core.json)
    ```
 2. **Invariant audit**
    - If `tests/invariants.test.js` exists, run `node --test tests/*.test.js`. **If it does not exist, creating it is recommended** (checks for P3-P5, no automatic `verified`, and a required basis on every warning).
@@ -179,7 +180,7 @@ Requires Node.js 20+. Do not test via `file://` (ES Modules fail to load); serve
    - The word `innerHTML` in the header comment of `js/ui/render-helpers.js` (it says the code does *not* use it).
    - Anything else must be investigated, not waved through. If you extend the allowlist, add the reason here.
 3. **Browser smoke test:** no CSP errors in the DevTools Console, and **zero external requests** in the Network tab.
-4. **Manual UI checklist** (after any change under `js/ui/`):
+4. **Manual UI checklist** (after any change under `js/ui/`; a copy lives in `docs/manual-checklist.md`, keep both in sync):
    - Open the sample document; move between groups with `j` / `k`; set verified / read / needs-review with `v` / `r` / `f`.
    - Select text and apply / remove a marker (`h`, `Shift+h`, context menu).
    - Split, merge, and move a sentence (buttons and drag-and-drop); use "edit sentence".

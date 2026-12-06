@@ -155,7 +155,7 @@ function serializeSentenceWithMarkers(sentence, idPrefix) {
 
 /**
  * Exports a DocumentProject as a standard OASIS XLIFF 2.1 XML document string.
- * @param {object} project
+ * @param {Record<string, any>} project
  * @returns {string}
  */
 export function exportProjectToXliff21(project) {

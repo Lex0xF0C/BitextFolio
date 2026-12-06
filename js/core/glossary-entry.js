@@ -10,7 +10,7 @@
 /**
  * Fills missing fields of a stored glossary entry with their defaults.
  * Unknown extra fields are preserved. Returns a new object.
- * @param {object} raw
+ * @param {Record<string, any>} raw
  */
 export function normalizeGlossaryEntry(raw) {
   const e = raw && typeof raw === 'object' ? raw : {};
@@ -34,8 +34,8 @@ export function normalizeGlossaryEntry(raw) {
  *
  * Whole sentences (more than 5 words, or ending in sentence punctuation) are skipped.
  *
- * @param {object[]} glossary current glossary entries
- * @param {object[]} tmRecords legacy TM records ({ id, enPlain, jaPlain, sourceDocTitle? })
+ * @param {Record<string, any>[]} glossary current glossary entries
+ * @param {Record<string, any>[]} tmRecords legacy TM records ({ id, enPlain, jaPlain, sourceDocTitle? })
  * @param {{ newEntryNotes: (rec: object) => string, idFactory: () => string }} opts
  * @returns {{ upserts: object[], consumedRecordIds: string[] }}
  */
@@ -80,7 +80,7 @@ export function planLegacyTmMerge(glossary, tmRecords, { newEntryNotes, idFactor
  * Case-insensitive substring filter over the fields shown in the glossary list
  * (headword, variants, accepted/deprecated Japanese, notes). Empty query keeps all.
  * Plain substring match only, so the reason an entry is listed is easy to verify.
- * @param {object[]} entries
+ * @param {Record<string, any>[]} entries
  * @param {string} query
  */
 export function filterGlossaryEntries(entries, query) {

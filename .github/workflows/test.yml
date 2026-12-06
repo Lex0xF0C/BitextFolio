@@ -23,5 +23,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
       # Dev-only dependency (jsdom) for the UI smoke test; never shipped (P6).
       - run: npm ci
+      - name: Type check js/core (JSDoc, checkJs)
+        run: npm run lint
       - name: Unit and invariant tests (AGENTS.md section 6)
         run: node --test tests/*.test.js

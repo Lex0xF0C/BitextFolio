@@ -22,6 +22,7 @@ export const VALID_GROUP_STATUSES = new Set([
   'source_changed',
 ]);
 
+/** @returns {val is Record<string, any>} */
 function isPlainObject(val) {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
@@ -305,8 +306,8 @@ function normalizeGroupV2(group) {
 
 /**
  * Pure migration step: DocumentProject v1 (or unversioned legacy) -> v2.
- * @param {object} project
- * @returns {object}
+ * @param {Record<string, any>} project
+ * @returns {Record<string, any>}
  */
 export function migrateProjectV1ToV2(project) {
   const blocks = (project.blocks || []).map((blk, idx) => {
@@ -381,8 +382,8 @@ function normalizeGlossaryEntryV2(entry) {
 
 /**
  * Pure migration step: ExportPayload v1 (or bare legacy project) -> v2.
- * @param {object} payload
- * @returns {object}
+ * @param {Record<string, any>} payload
+ * @returns {Record<string, any>}
  */
 export function migrateExportPayloadV1ToV2(payload) {
   const isBareProject =
@@ -436,8 +437,8 @@ export const PAYLOAD_MIGRATION_STEPS = {
 
 /**
  * Migrates a single DocumentProject stepwise from its schemaVersion (default 1) to CURRENT_SCHEMA_VERSION.
- * @param {object} rawProject
- * @returns {object}
+ * @param {Record<string, any>} rawProject
+ * @returns {Record<string, any>}
  */
 export function migrateProject(rawProject) {
   if (!isPlainObject(rawProject)) {
@@ -461,8 +462,8 @@ export function migrateProject(rawProject) {
 
 /**
  * Migrates an export payload stepwise from its schemaVersion (default 1) to CURRENT_SCHEMA_VERSION.
- * @param {object} rawPayload
- * @returns {{ payload: object, migratedFromVersion: number, migrated: boolean }}
+ * @param {Record<string, any>} rawPayload
+ * @returns {{ payload: Record<string, any>, migratedFromVersion: number, migrated: boolean }}
  */
 export function migrateExportPayload(rawPayload) {
   if (!isPlainObject(rawPayload)) {
