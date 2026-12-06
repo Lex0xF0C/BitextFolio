@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first). Rel
 
 ## Unreleased
 
+- "Merge with next block + boundary sentence" (and plain block merge) renumbered every block with a fresh copy, which discarded all cached checks and forced a full recompute. Renumbering now copies only blocks whose index changed and carries their cached results over (`renumberBlocks` in `js/core/block-checks.js`). Results unchanged.
+
 - Fixed multi-second freeze when pressing H (marker) on large documents. Cause: every UI refresh (marker add, toast show, toast hide = 3 per keypress) recomputed glossary matching and hint detection for every block via `computeProjectStats` and the sidebar. These per-block results are now memoized by block identity (`js/core/block-checks.js`), and `buildDuplicateJaIndex` caches per-block entries, so a marker edit re-checks only that block. Warning results are unchanged; saved data format unchanged. Tests: `tests/perf-markers.test.js`.
 
 ## v0.1.0 — 2026-12-06 (baseline after the improvement plan, phases 0-5)

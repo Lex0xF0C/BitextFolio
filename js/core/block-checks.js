@@ -11,7 +11,7 @@
  */
 
 import { checkGroupGlossary, DEFAULT_JA_NORM_OPTIONS } from './glossary.js';
-import { detectGroupHints } from './hints.js';
+import { detectGroupHints, inheritDuplicateEntries } from './hints.js';
 
 const EMPTY_DISMISSED = Object.freeze({});
 const normDismissed = (d) => (d && Object.keys(d).length > 0 ? d : EMPTY_DISMISSED);
@@ -87,4 +87,22 @@ function duplicateFingerprint(index) {
     fpCache.set(index, fp);
   }
   return fp;
+}
+
+/**
+ * Returns `blocks` with `index` renumbered, copying only blocks whose index changed and carrying
+ * their cached check results over (the checks do not depend on `index`), so a merge/split
+ * does not invalidate every later block.
+ */
+export function renumberBlocks(blocks) {
+  return blocks.map((b, idx) => {
+    if (b.index === idx) return b;
+    const copy = { ...b, index: idx };
+    const g = glossaryCache.get(b);
+    if (g) glossaryCache.set(copy, g);
+    const h = hintCache.get(b);
+    if (h) hintCache.set(copy, h);
+    inheritDuplicateEntries(b, copy);
+    return copy;
+  });
 }

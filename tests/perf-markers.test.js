@@ -116,3 +116,20 @@ test('pressing H on a selected sentence adds a marker and refreshes in the real 
   assert.ok(elapsed < 1000, `H key handled in ${elapsed.toFixed(0)}ms`);
   window.close();
 });
+
+test('merging with the next block keeps cached checks for untouched blocks (renumbering reuses cache)', async () => {
+  const { mergeWithNextBlockAndBoundarySentences } = await import('../js/core/document-builder.js');
+  let reads = 0;
+  const entry = { id: 'g1', jaAccepted: ['トリアージ'], jaDeprecated: [], get enHeadword() { reads += 1; return 'triage'; } };
+  const glossary = [entry];
+  const proj = bigProject(10);
+  const total = proj.blocks.length;
+  for (const b of proj.blocks) countGlossaryIssueGroups(b, glossary, DEFAULT_JA_NORM_OPTIONS, {});
+  const cold = reads;
+  reads = 0;
+  const merged = mergeWithNextBlockAndBoundarySentences(proj.blocks, 1, proj.abbreviations, { mergeLangs: 'both' });
+  assert.equal(merged.length, total - 1);
+  assert.ok(merged.every((b, i) => b.index === i));
+  for (const b of merged) countGlossaryIssueGroups(b, glossary, DEFAULT_JA_NORM_OPTIONS, {});
+  assert.ok(reads < cold / 3, `reads=${reads} cold=${cold}`);
+});

@@ -17,7 +17,7 @@ import {
   suggestHintedGroups,
   syncBlockMeta,
 } from './alignment.js';
-import { countActiveHintGroups, countGlossaryIssueGroups } from './block-checks.js';
+import { countActiveHintGroups, countGlossaryIssueGroups, renumberBlocks } from './block-checks.js';
 import { DEFAULT_JA_NORM_OPTIONS } from './glossary.js';
 import { buildBlockHashes } from './hash-diff.js';
 import { buildDuplicateJaIndex } from './hints.js';
@@ -408,7 +408,7 @@ export function mergeWithNextBlock(blocks, blockIndex, abbreviations, options = 
     mergedBlock,
     ...blocks.slice(blockIndex + 2),
   ];
-  return nextList.map((b, idx) => ({ ...b, index: idx }));
+  return renumberBlocks(nextList);
 }
 
 /**
@@ -533,7 +533,7 @@ export function mergeWithNextBlockAndBoundarySentences(
     mergedBlock,
     ...blocks.slice(blockIndex + 2),
   ];
-  return nextList.map((b, idx) => ({ ...b, index: idx }));
+  return renumberBlocks(nextList);
 }
 
 /**

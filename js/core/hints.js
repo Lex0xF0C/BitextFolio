@@ -87,6 +87,17 @@ export function buildDuplicateJaIndex(blocks) {
 // rebuilding the index after editing one block only recomputes that block.
 const blockEntriesCache = new WeakMap();
 
+/** Carries a block's cached index entries over to a copy that only differs in `index`. */
+export function inheritDuplicateEntries(from, to) {
+  const cached = blockEntriesCache.get(from);
+  if (cached) {
+    blockEntriesCache.set(
+      to,
+      cached.map(({ jaPlain, entry }) => ({ jaPlain, entry: { ...entry, blockIndex: to.index } })),
+    );
+  }
+}
+
 function blockDuplicateEntries(blk) {
   const cached = blockEntriesCache.get(blk);
   if (cached) return cached;
