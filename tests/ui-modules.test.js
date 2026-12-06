@@ -112,3 +112,31 @@ test('clause workbench renders coverage and pairs from real core data and routes
   assert.equal(calls.some((c) => c[0] === 'toggleClausePairChecked'), true);
   assert.equal(wb.querySelectorAll('.is-checked').length, 0);
 });
+
+test('sentence node renders text, shares drag payload via dragState, and routes actions to the store', async () => {
+  const window = setupDom();
+  const { renderSentenceNode } = await mod('sentence-node.js');
+  const { createDocumentProject, SAMPLE_SOURCE_TEXT } = await import(pathToFileURL(path.join(ROOT, 'js', 'core', 'document-builder.js')).href);
+  const proj = createDocumentProject({ title: 't', rawText: SAMPLE_SOURCE_TEXT, abbreviations: [] });
+  const block = proj.blocks[0];
+  const group = block.groups[0];
+  const sentence = block.enSentences.find((s) => s.id === group.enIds[0]);
+  const calls = [];
+  const store = new Proxy({ state: { activeSplitTarget: null, editingSentenceTarget: null, layoutMode: 'columns' } }, {
+    get: (t, k) => (k in t ? t[k] : (...a) => calls.push([String(k), ...a])),
+  });
+  const dragState = { payload: null };
+  const node = renderSentenceNode({ store, dragState, blocksListEl: window.document.body }, block, group, 0, 'en', sentence, 0, 2, []);
+  window.document.body.appendChild(node);
+  assert.ok(node.classList.contains('sentence-item'));
+  assert.equal(node.dataset.sentenceId, sentence.id);
+  assert.ok(node.textContent.includes(sentence.plainText.slice(0, 10)));
+  const handle = node.querySelector('.drag-handle');
+  handle.dispatchEvent(new window.Event('dragstart', { bubbles: true }));
+  assert.deepEqual(dragState.payload, { blockId: block.id, lang: 'en', sentenceId: sentence.id });
+  assert.ok(node.classList.contains('is-dragging'));
+  handle.dispatchEvent(new window.Event('dragend', { bubbles: true }));
+  assert.equal(dragState.payload, null);
+  assert.equal(node.classList.contains('is-dragging'), false);
+  assert.equal(node.querySelectorAll('[style]').length, 0);
+});

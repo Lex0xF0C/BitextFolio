@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-06
 
+- Phase 3 (UI) step 5: extracted the sentence row (`js/ui/sentence-node.js`) from `js/ui/workspace.js`; the drag payload is now an explicit shared `dragState` object. Behavior unchanged; jsdom test added. `workspace.js` 2,308 -> 2,062 lines.
+
 - Phase 3 (UI) step 4: extracted the clause comparison workbench (`js/ui/clause-workbench.js`, takes explicit data and callbacks) from `js/ui/workspace.js` (behavior unchanged; jsdom test with real core data). `workspace.js` 2,686 -> 2,308 lines.
 
 - Phase 3 (UI) step 3: extracted the quick-register bar (`js/ui/quick-register-bar.js`) and browser-selection helpers (`js/ui/selection-utils.js`) from `js/ui/workspace.js` (behavior unchanged; jsdom tests added). `workspace.js` 2,891 -> 2,686 lines.
