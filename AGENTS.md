@@ -207,7 +207,7 @@ A change that alters features or behavior is done only when the following are sa
 [Concerns]      Anything a human should look at; files over the size guideline (§5)
 ```
 
-- `CHANGELOG.md`: append-only, newest first. Use it as a **history of changes**, not a feature list.
+- `CHANGELOG.md`: append-only, newest first; add entries under `## Unreleased` (release procedure: `docs/releasing.md`). Use it as a **history of changes**, not a feature list.
 - `docs/decisions.md`: collect the **reasons** that cannot be read from code, e.g., why no dictionaries are bundled, why a threshold has its value, how false positives are tolerated.
 
 ---

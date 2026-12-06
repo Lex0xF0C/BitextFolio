@@ -1,6 +1,12 @@
 # Changelog
 
-All notable changes to BitextFolio are recorded in this file (newest first).
+All notable changes to BitextFolio are recorded in this file (newest first). Release procedure: `docs/releasing.md`.
+
+## Unreleased
+
+## v0.1.0 — 2026-12-06 (baseline after the improvement plan, phases 0-5)
+
+- Added `docs/releasing.md` (tagging convention, pre-release checks, saved-data change rules, rollback). Convention from now: new entries go under `## Unreleased`; renamed to `## vX.Y.Z — date` when tagged.
 
 ## 2026-12-06
 
