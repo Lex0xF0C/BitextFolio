@@ -4,6 +4,16 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-06 — jsdom as a dev-only dependency; UI smoke test
+
+- **Decision**: add `jsdom` to `devDependencies` and a smoke test (`tests/ui-smoke.test.js`) that boots `index.html` + `js/main.js`. CI runs `npm ci` before `node --test`.
+- **Reason**: `workspace.js` / `modals.js` had no automated tests, which made extraction (AGENTS.md section 5) risky. The smoke test catches broken imports, boot errors, and regressions in rendering and in the P1 rule that `verified` is set only by a human key press.
+- **Limits**: jsdom has no layout, so `clientHeight` is stubbed; it does not replace the manual UI checklist (AGENTS.md section 6, item 4).
+- **Compatibility / principles**: not shipped (P6 unchanged: static delivery, no build). Owner approved on 2026-12-06 as required by AGENTS.md section 5 rule 7.
+- **Rejected**: Playwright (heavier dependency, browser download).
+
+---
+
 ## 2026-12-05 — Glossary / TM matching robustness (`js/core/glossary.js`)
 
 - **Decision**: fix cases where registered terms were silently not matched (which then produced a false "登録訳語が未検出" warning):

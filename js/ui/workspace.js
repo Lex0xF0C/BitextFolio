@@ -2,6 +2,7 @@
  * Main workspace UI controller: persistent shell + surgical region updates + virtual windowing.
  */
 
+import { createContextMenu } from './context-menu.js';
 import { computeGroupHints } from '../core/alignment.js';
 import { isListBlock } from '../core/block-parser.js';
 import {
@@ -221,30 +222,18 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
   const mainPane = el('div', { className: 'main-pane' }, [toolbarEl, blocksViewport]);
   const workspaceBody = el('div', { className: 'workspace-body' }, [sidebarEl, mainPane]);
   const modalRoot = el('div');
-  const contextMenuEl = el('div', {
-    className: 'context-menu is-hidden',
-    role: 'menu',
-    'aria-label': '選択テキスト登録メニュー',
-  });
+  const contextMenu = createContextMenu({ ariaLabel: '選択テキスト登録メニュー' });
   const toastRegion = el('div', { className: 'toast-region', 'aria-live': 'polite' });
 
   rootEl.appendChild(headerEl);
   rootEl.appendChild(warningBar);
   rootEl.appendChild(workspaceBody);
   rootEl.appendChild(modalRoot);
-  rootEl.appendChild(contextMenuEl);
+  rootEl.appendChild(contextMenu.element);
   rootEl.appendChild(toastRegion);
 
-  function closeContextMenu() {
-    contextMenuEl.classList.add('is-hidden');
-    contextMenuEl.textContent = '';
-  }
+  const closeContextMenu = contextMenu.close;
 
-  document.addEventListener('mousedown', (e) => {
-    if (!contextMenuEl.classList.contains('is-hidden') && !contextMenuEl.contains(e.target)) {
-      closeContextMenu();
-    }
-  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeContextMenu();
@@ -630,19 +619,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     showContextMenuAt(e, items);
   }
 
-  function showContextMenuAt(e, items) {
-    contextMenuEl.textContent = '';
-    for (const item of items) contextMenuEl.appendChild(item);
-    contextMenuEl.classList.remove('is-hidden');
-
-    const rect = contextMenuEl.getBoundingClientRect();
-    const menuW = rect.width || 320;
-    const menuH = rect.height || 280;
-    const left = Math.max(8, Math.min(e.clientX, window.innerWidth - menuW - 12));
-    const top = Math.max(8, Math.min(e.clientY, window.innerHeight - menuH - 12));
-    contextMenuEl.style.left = `${left}px`;
-    contextMenuEl.style.top = `${top}px`;
-  }
+  const showContextMenuAt = contextMenu.show;
 
   function handleClauseContextMenu(e, block, group, lang, span, sentenceObj) {
     const tag = e.target?.tagName;

@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      # No `npm install`: tests use only node:test and have zero dependencies.
+      # Dev-only dependency (jsdom) for the UI smoke test; never shipped (P6).
+      - run: npm ci
       - name: Unit and invariant tests (AGENTS.md section 6)
         run: node --test tests/*.test.js
