@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first).
 
 ## 2026-12-06
 
+- Phase 3 (UI) step 4: extracted the clause comparison workbench (`js/ui/clause-workbench.js`, takes explicit data and callbacks) from `js/ui/workspace.js` (behavior unchanged; jsdom test with real core data). `workspace.js` 2,686 -> 2,308 lines.
+
 - Phase 3 (UI) step 3: extracted the quick-register bar (`js/ui/quick-register-bar.js`) and browser-selection helpers (`js/ui/selection-utils.js`) from `js/ui/workspace.js` (behavior unchanged; jsdom tests added). `workspace.js` 2,891 -> 2,686 lines.
 
 - Phase 3 (UI) step 2: extracted the glossary strip and hint strip rendering from `js/ui/workspace.js` into `js/ui/machine-hints.js` (centralizes machine-hint wording/looks for P1 / section 4; behavior unchanged) with jsdom tests for wording, neutral info styling, and dismiss/restore callbacks. `workspace.js` 2,998 -> 2,891 lines.

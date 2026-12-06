@@ -70,3 +70,45 @@ test('selection-utils: offsets within a sentence element, clamped when selection
   clearBrowserSelection();
   assert.equal(sel.rangeCount, 0);
 });
+
+test('clause workbench renders coverage and pairs from real core data and routes actions to the store', async () => {
+  const window = setupDom();
+  Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (f) => f(), configurable: true, writable: true });
+  const { renderClauseWorkbench } = await mod('clause-workbench.js');
+  const { createDocumentProject, SAMPLE_SOURCE_TEXT } = await import(pathToFileURL(path.join(ROOT, 'js', 'core', 'document-builder.js')).href);
+  const { addClausePairInGroup, computeClauseCoverage } = await import(pathToFileURL(path.join(ROOT, 'js', 'core', 'clauses.js')).href);
+  const proj = createDocumentProject({ title: 't', rawText: SAMPLE_SOURCE_TEXT, abbreviations: [] });
+  let block = proj.blocks[0];
+  const group = block.groups[0];
+  const en = block.enSentences.find((s) => s.id === group.enIds[0]);
+  const ja = block.jaSentences.find((s) => s.id === group.jaIds[0]);
+  const enSpan = { sentenceId: en.id, start: 0, end: 8, text: en.plainText.slice(0, 8) };
+  const jaSpan = { sentenceId: ja.id, start: 0, end: 4, text: ja.plainText.slice(0, 4) };
+  block = addClausePairInGroup(block, group.id, { enSpan, jaSpan }).block;
+  const g = block.groups.find((x) => x.id === group.id);
+  const enItems = g.enIds.map((id) => block.enSentences.find((s) => s.id === id));
+  const jaItems = g.jaIds.map((id) => block.jaSentences.find((s) => s.id === id));
+  const enMap = new Map(block.enSentences.map((s, idx) => [s.id, { item: s, idx }]));
+  const jaMap = new Map(block.jaSentences.map((s, idx) => [s.id, { item: s, idx }]));
+  const calls = [];
+  const store = new Proxy({ state: { layoutMode: 'columns' } }, {
+    get: (t, k) => (k in t ? t[k] : (...a) => calls.push([String(k), ...a.slice(2)])),
+  });
+  const wb = renderClauseWorkbench({
+    store, block, group: g, enItems, jaItems, enMap, jaMap,
+    enSpansBySentenceId: new Map(), jaSpansBySentenceId: new Map(),
+    showChunkHelperGroupIds: new Set(), clauseCov: computeClauseCoverage(g, enItems, jaItems),
+    blocksListEl: window.document.body, redraw() {},
+    captureCurrentSelectionSpan: () => null, handleClauseContextMenu() {},
+  });
+  window.document.body.appendChild(wb);
+  assert.ok(wb.classList.contains('clause-workbench'));
+  assert.equal(wb.querySelectorAll('.clause-pair-row').length, 1);
+  assert.ok(wb.textContent.includes('確認済 0/1'));
+  // The "clauses match" check is a human action routed to the store, never auto-set (P1).
+  const toggle = [...wb.querySelectorAll('button')].find((b) => b.textContent === '整合OKにする');
+  assert.ok(toggle);
+  toggle.click();
+  assert.equal(calls.some((c) => c[0] === 'toggleClausePairChecked'), true);
+  assert.equal(wb.querySelectorAll('.is-checked').length, 0);
+});
