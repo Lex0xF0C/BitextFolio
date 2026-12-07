@@ -5,7 +5,8 @@
  */
 
 import { computeDeterministicHash, stripInlineMarkup } from './markup.js';
-import { extractEnglishMonthNumbers, isJaMonthCoveredByEnglish } from './months.js';
+import { extractEnglishMonthNumbers } from './months.js';
+import { compareNumbers } from './numbers.js';
 import { buildCharNgrams, jaccardSimilarity } from './tm.js';
 
 function normalizeForMatch(text, literalText = false) {
@@ -15,44 +16,6 @@ function normalizeForMatch(text, literalText = false) {
     .normalize('NFKC')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function extractNumbers(norm) {
-  const rawMatches = norm.match(/\b\d+(?:[.,-]\d+)*(?:[a-zA-Z]\d+)?%?/g) || [];
-  const tokens = [];
-  for (const raw of rawMatches) {
-    // Strip trailing dot/comma if punctuation
-    const clean = raw.replace(/[.,]+$/, '');
-    if (clean) tokens.push(clean);
-  }
-  return [...new Set(tokens)];
-}
-
-function extractJaNumbers(norm, enMonths) {
-  const results = [];
-  const re = /\d+(?:[.,-]\d+)*(?:[a-zA-Z]\d+)?%?/g;
-  let m;
-  while ((m = re.exec(norm)) !== null) {
-    const token = m[0].replace(/[.,]+$/, '');
-    if (!token) continue;
-    const after = norm.slice(m.index + m[0].length);
-    // Ignore harmless Japanese single-digit ordinals like "1つ", "2つ目", "1点"
-    if (/^\d$/.test(token) && /^(?:つ目|つ|個目|個|点目|点|回目|番目)/.test(after)) {
-      continue;
-    }
-    // English month name ("January") vs Japanese "1月": not an extra number.
-    if (isJaMonthCoveredByEnglish(token, after, enMonths)) continue;
-    results.push(token);
-  }
-  return [...new Set(results)];
-}
-
-function numberAppearsInText(numToken, targetNorm) {
-  const plainNum = numToken.replace(/,/g, '');
-  const targetNoCommas = targetNorm.replace(/,/g, '');
-  if (targetNoCommas.includes(plainNum)) return true;
-  if (plainNum.endsWith('%') && targetNoCommas.includes(plainNum.slice(0, -1))) return true;
-  return false;
 }
 
 function extractUrlsAndIds(norm) {
@@ -196,9 +159,9 @@ export function detectGroupHints(
   }
 
   if (enPlain && jaPlain) {
-    // 2. Missing numbers / years / versions / percentages
-    const enNumbers = extractNumbers(enPlain);
-    const missingNumbers = enNumbers.filter((num) => !numberAppearsInText(num, jaPlain));
+    // 2/5/5b. Numbers: one-to-one matching of English vs Japanese numbers (see numbers.js)
+    const numCmp = compareNumbers(enPlain, jaPlain, extractEnglishMonthNumbers(enPlain));
+    const missingNumbers = numCmp.missing;
     if (missingNumbers.length > 0) {
       pushHint(
         'MISSING_NUMBER',
@@ -238,8 +201,7 @@ export function detectGroupHints(
     }
 
     // 5. Extra numbers in Japanese (contamination / typo check)
-    const jaNumbers = extractJaNumbers(jaPlain, extractEnglishMonthNumbers(enPlain));
-    const extraJaNumbers = jaNumbers.filter((num) => !numberAppearsInText(num, enPlain));
+    const extraJaNumbers = numCmp.extra;
     if (extraJaNumbers.length > 0) {
       pushHint(
         'EXTRA_JA_NUMBER',
@@ -247,6 +209,15 @@ export function detectGroupHints(
         '英文にない数値の混入疑い',
         `和文中の数値（${extraJaNumbers.join(', ')}）が英文に見当たりません。転記ミスや別段落の数値混入を確認してください。`,
         extraJaNumbers,
+      );
+    }
+    if (numCmp.swapped.length > 0) {
+      pushHint(
+        'NUMBER_ORDER',
+        'info',
+        '数値の並び順が英文と異なる',
+        `数値（${numCmp.swapped.join(', ')}）は両文に存在しますが、出現順が英文と和文で異なります。入れ替わり（例: 89 と 98）がないか確認してください（語順の自然な変化なら許容できます）。`,
+        numCmp.swapped,
       );
     }
 

@@ -153,3 +153,13 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 - **P3 check**: a rule table of 12 items (like the owner-approved irregular-form table), not a dictionary or corpus; owner requested "保有" of month data on 2026-12-06. Not persisted, so saved data and old versions are compatible.
 - **False positives/negatives**: a capitalized `May`/`March` at sentence start can exempt a coincidental `5月`/`3月` in the Japanese (a missed warning, narrow). Wrong month (`January` vs `2月`) still warns.
 - **Rejected**: exempting every `N月` regardless of English (hides real mismatches); kanji-numeral months (`十二月`) are not digits so were never flagged.
+
+---
+
+## 2026-12-07 — One-to-one number matching and order hint
+
+- **Decision**: Replace the substring-presence number check with one-to-one matching (`js/core/numbers.js`). Exact-key pairs are cancelled first (commas, `%`, leading zeros ignored), then hyphen compounds (`10-20`, `2024-12-07`) are split and re-matched. Unmatched English numbers → `MISSING_NUMBER`, unmatched Japanese → `EXTRA_JA_NUMBER` (single-digit counters, month names, letter-glued codes stay matchable but are never reported). Paired numbers whose order differs → new `NUMBER_ORDER`, severity `info`.
+- **Reason**: Substring presence hid real errors (`89` vs `1898`, swapped `89`/`98`, repeated numbers) and caused false warnings (`07` vs `7`, `10-20` vs `10〜20`). Owner requested the cancel-out approach.
+- **P2/P3 check**: no dictionary or new rule table; `NUMBER_ORDER` is `info` because natural word-order changes (`3/4` vs `4分の3`, date order) will sometimes trigger it.
+- **Not handled**: kanji numerals and unit conversion (`千二百`, `$5.5 million` vs `550万ドル`) still warn; would need a rule table (P3 discussion).
+
