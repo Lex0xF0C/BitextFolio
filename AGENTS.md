@@ -190,6 +190,7 @@ Requires Node.js 20+. Do not test via `file://` (ES Modules fail to load); serve
    - Import dialog, replace-source dialog, JSON export/import, theme toggle, search and filters.
    - Delete a document / clear the glossary: a confirmation dialog appears (Escape cancels, backup checkbox downloads a file). Header shows 保存済み after an edit.
    - Undo / redo: split a sentence, press Ctrl+Z (outside text fields) and Ctrl+Shift+Z; the ↶ / ↷ buttons follow.
+   - Click a group: its sentence actions appear and the text does not jump; status buttons 未読 / 読了 / 確認済 / 要確認 work. At ≤960px width the sidebar starts closed and 目次切替 opens it over a backdrop; at ≤1280px the header links are under 「メニュー ▾」.
 
 ---
 

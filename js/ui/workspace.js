@@ -35,10 +35,12 @@ import {
   blockHasGlossaryIssues,
   blockMatchesFilter,
   el,
-  STATUS_META,
   WARNING_LABELS,
 } from './render-helpers.js';
 import { createSaveIndicator } from './save-indicator.js';
+import { attachHeaderMenu, setupNarrowSidebar } from './responsive-shell.js';
+import { keepGroupInPlace } from './selection-anchor.js';
+import { renderStatusButtons } from './status-buttons.js';
 import { createUndoControls } from './undo-controls.js';
 
 const VIRTUAL_THRESHOLD = 40;
@@ -228,6 +230,8 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
 
   const mainPane = el('div', { className: 'main-pane' }, [toolbarEl, blocksViewport]);
   const workspaceBody = el('div', { className: 'workspace-body' }, [sidebarEl, mainPane]);
+  const narrowSidebar = setupNarrowSidebar({ store, workspaceBody, sidebarList });
+  attachHeaderMenu(headerEl.querySelector('.top-nav'));
   const modalRoot = el('div');
   const contextMenu = createContextMenu({ ariaLabel: '選択テキスト登録メニュー' });
   const toastRegion = el('div', { className: 'toast-region', 'aria-live': 'polite' });
@@ -880,21 +884,8 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       }
 
       // Group Footer: Status, Memo toggle, Deterministic Hints
-      const statusMeta = STATUS_META[group.status] || STATUS_META.unread;
-      const statusSelect = el(
-        'select',
-        {
-          className: 'status-select',
-          'aria-label': 'グループの確認状態',
-          onChange: (e) => store.setGroupStatus(block.id, group.id, e.target.value),
-        },
-        Object.entries(STATUS_META).map(([value, meta]) =>
-          el('option', {
-            value,
-            selected: group.status === value,
-            textContent: `${meta.icon} ${meta.label}`,
-          }),
-        ),
+      const statusButtons = renderStatusButtons(group.status, (status) =>
+        store.setGroupStatus(block.id, group.id, status),
       );
 
       const groupLiteralText =
@@ -942,17 +933,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
 
       const footer = el('div', { className: 'group-footer' }, [
         el('div', { className: 'group-status-controls' }, [
-          el('span', {
-            className: `status-label-text ${statusMeta.className}`,
-            textContent: `${statusMeta.icon} ${statusMeta.label}`,
-          }),
-          statusSelect,
-          el('button', {
-            type: 'button',
-            className: 'btn btn-xs',
-            textContent: '確認済にする',
-            onClick: () => store.setGroupStatus(block.id, group.id, 'verified'),
-          }),
+          statusButtons,
           el('button', {
             type: 'button',
             className: `btn btn-xs${group.tempNoOmission ? ' is-temp-checked' : ''}`,
@@ -1182,6 +1163,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
 
     // Sidebar visibility
     sidebarEl.classList.toggle('is-collapsed', !state.sidebarOpen);
+    narrowSidebar.sync(state);
 
     // Project selector
     projectSelect.textContent = '';
@@ -1470,9 +1452,11 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       for (const item of sidebarList.querySelectorAll('.sidebar-block-item')) {
         item.classList.toggle('is-active', item.dataset.blockId === activeBlockId);
       }
-      for (const grpEl of blocksList.querySelectorAll('.alignment-group')) {
-        grpEl.classList.toggle('is-selected', grpEl.dataset.groupId === state.selectedGroupId);
-      }
+      keepGroupInPlace(blocksViewport, blocksList, state.selectedGroupId, () => {
+        for (const grpEl of blocksList.querySelectorAll('.alignment-group')) {
+          grpEl.classList.toggle('is-selected', grpEl.dataset.groupId === state.selectedGroupId);
+        }
+      });
     }
 
     // Toasts

@@ -887,12 +887,14 @@ mark.sentence-marker .tm-term-match.is-typo {
   flex-wrap: wrap;
   gap: 4px;
   padding-left: 24px;
-  opacity: 0.82;
 }
 
-.sentence-item:hover .sentence-actions,
-.alignment-group.is-selected .sentence-actions {
-  opacity: 1;
+/* Sentence action links (文を修正・文を分割・…) are shown only in the selected group
+   or when keyboard focus is inside the sentence, so unselected text reads densely.
+   The marker chip stays visible because it reports state. Click a group (or j/k) to
+   reveal its actions. */
+.alignment-group:not(.is-selected) .sentence-item:not(:focus-within) .sentence-actions > .btn-ghost {
+  display: none;
 }
 
 /* Inline Split Panel */
@@ -960,14 +962,69 @@ mark.sentence-marker .tm-term-match.is-typo {
   gap: 8px;
 }
 
-.status-select {
+/* Group status toggle (js/ui/status-buttons.js). Colors come from the status-* classes,
+   but only the active button is tinted; inactive ones are neutral. Green stays reserved
+   for the human-set 確認済 state (AGENTS.md section 4). */
+.status-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-canvas);
+}
+
+.status-toggle-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.status-toggle-btn:not(.is-active) {
+  color: var(--text-muted);
+}
+
+.status-toggle-btn:not(.is-active):hover {
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
+}
+
+.status-toggle-btn.is-active {
+  font-weight: 700;
+  background-color: var(--bg-surface);
+  border-color: var(--border-strong);
+  cursor: default;
+}
+
+.status-toggle-btn.is-active.status-verified {
+  background-color: var(--status-verified-bg);
+  border-color: var(--status-verified-border);
+}
+
+.status-toggle-btn.is-active.status-needs_review {
+  background-color: var(--status-warning-bg);
+  border-color: var(--status-warning-border);
+}
+
+.status-toggle-btn.is-active.status-read {
+  background-color: var(--status-read-bg);
+  border-color: var(--status-read-border);
+}
+
+.status-badge {
+  font-size: 12px;
+  font-weight: 700;
   padding: 3px 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  background-color: var(--status-changed-bg);
+  border: 1px solid var(--status-changed-border);
 }
 
 .btn.is-temp-checked {
@@ -1732,4 +1789,71 @@ mark.sentence-marker .tm-term-match.is-typo {
 /* Slightly tighter filter/layout tabs so the toolbar (with undo/redo) stays on one row at 1440px. */
 .workspace-toolbar .segmented-btn {
   padding: 4px 7px;
+}
+
+/* Narrow screens (js/ui/responsive-shell.js) */
+.sidebar-backdrop,
+.header-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 1280px) {
+  .header-menu-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .top-header {
+    position: relative;
+    gap: 12px;
+  }
+
+  .top-nav {
+    display: none;
+    position: absolute;
+    top: calc(var(--header-height) - 4px);
+    left: 20px;
+    z-index: 45;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 6px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    overflow: visible;
+  }
+
+  .top-nav.is-open {
+    display: flex;
+  }
+
+  .top-nav .nav-action-btn {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .top-nav .nav-action-btn:hover {
+    background-color: var(--bg-hover);
+  }
+}
+
+@media (max-width: 960px) {
+  .workspace-body.is-sidebar-open .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(15, 23, 42, 0.35);
+    z-index: 39;
+  }
+
+  .sidebar {
+    box-shadow: 4px 0 16px rgba(15, 23, 42, 0.18);
+  }
 }

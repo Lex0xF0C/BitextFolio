@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first). Rel
 
 ## Unreleased
 
+- Review screen is denser: sentence actions (文を修正, 文を分割, ...) appear only in the selected group; the group status is one row of buttons (未読 / 読了 / 確認済 / 要確認) instead of a label + dropdown + 「確認済にする」, with 変更あり as a read-only badge. On narrow screens the sidebar starts closed and opens as a drawer with a backdrop (≤960px), and the header links move into a 「メニュー ▾」 dropdown (≤1280px). Saved data format unchanged. Tests: `tests/ui-shell.test.js`.
+
 - Undo / redo for document edits: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and ↶ / ↷ toolbar buttons. Covers sentence split/merge/move/edit, block operations, statuses, markers, clause pairs, memos (typing merged into one step), hint dismissals, and source replacement. History is kept in memory per document (up to 100 steps) and is not saved. Saved data format unchanged. Tests: `tests/undo-history.test.js`, `tests/ui-smoke.test.js`.
 
 - Only the `v` key marks a group 確認済 (`Enter` removed; it also fired when a button had focus and silently verified the group). Deleting a document, clearing/replacing the glossary, deleting a glossary entry, and deleting legacy TM records now ask for confirmation, with an optional backup download for document delete and glossary clear/replace. Save failures are no longer silent: the header shows 保存済み / 保存中… / ⚠ 保存に失敗 with an error toast; pending saves are written when the tab is hidden or closed. Saved data format unchanged. Tests: `tests/data-safety.test.js`, `tests/ui-smoke.test.js`.
