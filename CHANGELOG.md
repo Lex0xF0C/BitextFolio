@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first). Rel
 
 ## Unreleased
 
+- New 「▲ 上部を畳む」 toggle in the header (Shift+T): folds the header and toolbar and hides the 確認ポイント bar to give the text about 80px more height; shows ⚠ while the hidden bar has items. Saved as a setting. Tests: `tests/ui-shell.test.js`.
+
 - Review screen is denser: sentence actions (文を修正, 文を分割, ...) appear only in the selected group; the group status is one row of buttons (未読 / 読了 / 確認済 / 要確認) instead of a label + dropdown + 「確認済にする」, with 変更あり as a read-only badge. On narrow screens the sidebar starts closed and opens as a drawer with a backdrop (≤960px), and the header links move into a 「メニュー ▾」 dropdown (≤1280px). Saved data format unchanged. Tests: `tests/ui-shell.test.js`.
 
 - Undo / redo for document edits: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and ↶ / ↷ toolbar buttons. Covers sentence split/merge/move/edit, block operations, statuses, markers, clause pairs, memos (typing merged into one step), hint dismissals, and source replacement. History is kept in memory per document (up to 100 steps) and is not saved. Saved data format unchanged. Tests: `tests/undo-history.test.js`, `tests/ui-smoke.test.js`.

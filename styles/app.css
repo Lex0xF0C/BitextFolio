@@ -1857,3 +1857,66 @@ mark.sentence-marker .tm-term-match.is-typo {
     box-shadow: 4px 0 16px rgba(15, 23, 42, 0.18);
   }
 }
+
+/* Folded top area (js/ui/compact-chrome.js, toggle 「▲ 上部を畳む」 / Shift+T).
+   Header 56px -> 40px, warning bar hidden (the toggle shows ⚠ while it has items),
+   toolbar padding 10px -> 4px with smaller controls. */
+.app-shell.is-compact-chrome {
+  --header-height: 40px;
+}
+
+.app-shell.is-compact-chrome .top-header {
+  padding: 0 12px;
+  gap: 12px;
+}
+
+.app-shell.is-compact-chrome .brand-title {
+  font-size: 14px;
+}
+
+.app-shell.is-compact-chrome .project-select {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.app-shell.is-compact-chrome .nav-action-btn {
+  padding: 3px 4px;
+  font-size: 12px;
+}
+
+.app-shell.is-compact-chrome .top-header .btn-sm {
+  min-height: 26px;
+  padding: 2px 8px;
+}
+
+.app-shell.is-compact-chrome .warning-bar {
+  display: none;
+}
+
+.app-shell.is-compact-chrome .workspace-toolbar {
+  padding: 4px 12px;
+  gap: 8px;
+}
+
+.app-shell.is-compact-chrome .workspace-toolbar .btn-sm {
+  min-height: 26px;
+  padding: 2px 8px;
+}
+
+.app-shell.is-compact-chrome .workspace-toolbar .segmented-control {
+  padding: 1px;
+}
+
+.app-shell.is-compact-chrome .workspace-toolbar .segmented-btn {
+  padding: 2px 7px;
+}
+
+.app-shell.is-compact-chrome .sidebar-top {
+  padding: 8px 12px;
+  gap: 6px;
+}
+
+.compact-chrome-toggle[aria-pressed='true'] {
+  border-color: var(--border-strong);
+  font-weight: 600;
+}

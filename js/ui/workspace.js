@@ -37,6 +37,7 @@ import {
   el,
   WARNING_LABELS,
 } from './render-helpers.js';
+import { createCompactChromeToggle } from './compact-chrome.js';
 import { createSaveIndicator } from './save-indicator.js';
 import { attachHeaderMenu, setupNarrowSidebar } from './responsive-shell.js';
 import { keepGroupInPlace } from './selection-anchor.js';
@@ -74,6 +75,9 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     className: 'btn btn-sm',
     onClick: () => store.setTheme(store.state.theme === 'dark' ? 'light' : 'dark'),
   });
+
+  const compactToggle = createCompactChromeToggle(store);
+  let lastCompactChrome = null;
 
   const headerEl = el('header', { className: 'top-header' }, [
     el('div', { className: 'brand-zone' }, [
@@ -124,6 +128,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     ]),
     el('div', { className: 'header-actions' }, [
       createSaveIndicator(store),
+      compactToggle.node,
       themeBtn,
       el('button', {
         type: 'button',
@@ -1255,6 +1260,15 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       }
     } else {
       warningBar.classList.add('is-hidden');
+    }
+
+    // Folded top area (header / warning bar / toolbar)
+    compactToggle.sync(state, Boolean(activeProject && totalWarnings > 0));
+    if (state.compactChrome !== lastCompactChrome) {
+      lastCompactChrome = state.compactChrome;
+      rootEl.classList.toggle('is-compact-chrome', Boolean(state.compactChrome));
+      // The text viewport just grew or shrank: refill the virtual window.
+      requestAnimationFrame(() => renderVisibleWindow(false));
     }
 
     // Filter & Layout controls (update only when changed)

@@ -649,6 +649,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
       ['Ctrl + Z', '直前の編集（分割・結合・移動・文修正・状態・マーカ・メモなど）を元に戻す'],
       ['Ctrl + Shift + Z / Ctrl + Y', '元に戻した操作をやり直す'],
       ['Esc', 'モーダル・文分割エディタ・文修正エディタを閉じる'],
+      ['Shift + t', '上部（ヘッダー・確認ポイント・ツールバー）を畳む／表示する'],
       ['?', 'この操作ガイドを開く'],
     ];
 

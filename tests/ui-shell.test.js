@@ -55,3 +55,21 @@ test('header menu: toggle opens/closes, picking an item or clicking outside clos
   window.document.body.click();
   assert.ok(!nav.classList.contains('is-open'), 'closes on outside click');
 });
+
+test('compact top-area toggle: label, pressed state, warning hint while folded, toggles the setting', async () => {
+  setupDom();
+  const { createCompactChromeToggle } = await mod('compact-chrome.js');
+  const calls = [];
+  const store = { state: { compactChrome: false }, setCompactChrome: (v) => calls.push(v) };
+  const t = createCompactChromeToggle(store);
+  t.sync({ compactChrome: false }, true);
+  assert.match(t.node.textContent, /上部を畳む/);
+  assert.equal(t.node.getAttribute('aria-pressed'), 'false');
+  t.node.click();
+  assert.deepEqual(calls, [true]);
+  t.sync({ compactChrome: true }, true);
+  assert.match(t.node.textContent, /上部を表示 ⚠/, 'shows that the warning bar is hidden');
+  assert.equal(t.node.getAttribute('aria-pressed'), 'true');
+  t.sync({ compactChrome: true }, false);
+  assert.ok(!t.node.textContent.includes('⚠'));
+});

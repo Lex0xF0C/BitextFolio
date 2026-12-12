@@ -4,6 +4,15 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-12 — Fold the top area to enlarge the text area (owner request)
+
+- **Decision**: a header toggle 「▲ 上部を畳む」 / 「▼ 上部を表示」 (also Shift+T outside text fields) folds the top area: header 56px -> 40px, toolbar padding and control heights reduced, and the 確認ポイント warning bar hidden. At 1440x800 the text viewport starts at 75px instead of 153px; at 1100px at 109px instead of 198px. The choice is saved as the `compactChrome` setting (absent in old data = not folded).
+- **Why the warning bar may be hidden**: the owner asked for more room for the text. To avoid silently hiding machine findings, the toggle reads 「▼ 上部を表示 ⚠」 while the hidden bar has items, and the per-group warning strips, the sidebar ⚠ marks, and the 警告・不一致 filter stay visible.
+- **Rejected**: auto-hiding the header on scroll (moves the layout while reading, and the virtual window would have to recompute on every direction change); hiding the toolbar entirely (filters and undo/redo are used often).
+- Pushed directly to main at the owner's request (2026-12-12).
+
+---
+
 ## 2026-12-12 — Denser review screen: actions on the selected group, status toggle, narrow-screen shell
 
 - **Sentence actions (B1)**: the six links under every sentence (文を修正, 文を分割, 次文と結合, ↑/↓ ペア, 対応なし枠へ) took about 40% of the reading area, so only 2-3 pairs fit on screen. They are now shown only in the selected group (click a group or use j / k) or while keyboard focus is inside the sentence. The marker chip (マーカ済 n% ×) stays visible because it reports state. Hover does not reveal them, because showing/hiding on hover would move the text while reading. When the selection changes, the newly selected group is kept at the same screen position (`js/ui/selection-anchor.js`) so the clicked text does not jump; at the very top of the document this is not possible (scrollTop cannot go below 0).

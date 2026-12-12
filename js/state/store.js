@@ -88,6 +88,7 @@ export function createAppStore() {
     activeProjectId: null,
     theme: 'light', // 'light' | 'dark'
     layoutMode: 'columns', // 'columns' | 'stacked'
+    compactChrome: false, // true: header/warning bar/toolbar folded to give the text more room
     sidebarOpen: true,
     filterStatus: 'all', // 'all' | 'unread' | 'read' | 'verified' | 'needs_review' | 'source_changed' | 'warnings'
     searchQuery: '',
@@ -242,6 +243,7 @@ export function createAppStore() {
       getSetting('jaNormOptions', DEFAULT_JA_NORM_OPTIONS),
       listTmRecords(),
     ]);
+    state.compactChrome = (await getSetting('compactChrome', false)) === true;
 
     state.theme = savedTheme === 'dark' ? 'dark' : 'light';
     state.layoutMode = savedLayout === 'stacked' ? 'stacked' : 'columns';
@@ -332,6 +334,11 @@ export function createAppStore() {
       state.layoutMode = mode === 'stacked' ? 'stacked' : 'columns';
       await setSetting('layoutMode', state.layoutMode);
       notify();
+    },
+    async setCompactChrome(on) {
+      state.compactChrome = Boolean(on);
+      notify();
+      await setSetting('compactChrome', state.compactChrome);
     },
     toggleSidebar() {
       state.sidebarOpen = !state.sidebarOpen;

@@ -101,6 +101,12 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.key === 'T' && e.shiftKey) {
+    e.preventDefault();
+    store.setCompactChrome(!store.state.compactChrome);
+    return;
+  }
+
   if (e.key === 'ArrowDown') {
     e.preventDefault();
     workspace.scrollViewportBy(96);
