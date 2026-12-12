@@ -62,6 +62,14 @@ test('app boots from index.html, renders sample document, and statuses change on
   await sleep(100);
   assert.ok(app.textContent.includes('1 / 7 確認済'), 'Enter does not mark verified');
 
+  // Undo / redo (Ctrl+Z / Ctrl+Shift+Z) restore the previous document state.
+  const key = (init) => window.document.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, ...init }));
+  key({ key: 'z', ctrlKey: true });
+  assert.ok(await waitFor(() => app.textContent.includes('0 / 7 確認済')), 'Ctrl+Z undoes the verify');
+  assert.equal(app.querySelector('[data-redo]').disabled, false, 'redo button enabled after undo');
+  key({ key: 'Z', ctrlKey: true, shiftKey: true });
+  assert.ok(await waitFor(() => app.textContent.includes('1 / 7 確認済')), 'Ctrl+Shift+Z redoes it');
+
   assert.equal(networkCalls.length, 0);
   window.close();
 });

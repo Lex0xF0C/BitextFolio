@@ -189,6 +189,7 @@ Requires Node.js 20+. Do not test via `file://` (ES Modules fail to load); serve
    - Register a term from the context menu; confirm the underline and warning strips appear.
    - Import dialog, replace-source dialog, JSON export/import, theme toggle, search and filters.
    - Delete a document / clear the glossary: a confirmation dialog appears (Escape cancels, backup checkbox downloads a file). Header shows 保存済み after an edit.
+   - Undo / redo: split a sentence, press Ctrl+Z (outside text fields) and Ctrl+Shift+Z; the ↶ / ↷ buttons follow.
 
 ---
 

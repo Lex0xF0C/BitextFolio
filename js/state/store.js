@@ -37,6 +37,7 @@ import { DEFAULT_JA_NORM_OPTIONS, SAMPLE_GLOSSARY_ENTRIES } from '../core/glossa
 import { planLegacyTmMerge } from '../core/glossary-entry.js';
 import { reconcileReloadedBlocks } from '../core/hash-diff.js';
 import { migrateProject } from '../core/schema.js';
+import { recordUndoStep, redoStep, undoStep } from '../core/undo-history.js';
 import { DEFAULT_ABBREVIATIONS } from '../core/sentence-splitter.js';
 import { parseXliff21ToProject } from '../core/xliff.js';
 import {
@@ -62,6 +63,8 @@ export function createAppStore() {
   const listeners = new Set();
   let saveTimer = null;
   let pendingSaveProject = null;
+  /** projectId -> UndoHistory (in memory only; not saved, cleared on reload). */
+  const undoHistories = new Map();
   const saveTracker = createSaveTracker({
     onError: () =>
       showToast(
@@ -148,10 +151,24 @@ export function createAppStore() {
     await saveProject(proj);
   }
 
-  function updateActiveProject(updater, immediateSave = false) {
+  /**
+   * @param {(p: any) => any} updater
+   * @param {boolean} [immediateSave]
+   * @param {{ undo?: boolean, coalesceKey?: string }} [undoOpts] undo:false for changes
+   *   that are not edits (e.g. remembering the focused group); coalesceKey merges rapid
+   *   typing in one field into a single undo step.
+   */
+  function updateActiveProject(updater, immediateSave = false, undoOpts = {}) {
     const proj = getActiveProject();
     if (!proj) return;
     const updated = updater(proj);
+    if (updated === proj) return;
+    if (undoOpts.undo !== false) {
+      undoHistories.set(
+        proj.id,
+        recordUndoStep(undoHistories.get(proj.id), proj, { coalesceKey: undoOpts.coalesceKey ?? null }),
+      );
+    }
     updated.updatedAt = new Date().toISOString();
     state.projects = state.projects.map((p) => (p.id === updated.id ? updated : p));
     notify();
@@ -165,13 +182,42 @@ export function createAppStore() {
     }
   }
 
-  function mutateBlock(blockId, blockUpdater, immediateSave = false) {
+  function mutateBlock(blockId, blockUpdater, immediateSave = false, undoOpts = {}) {
     updateActiveProject((proj) => {
       const blocks = proj.blocks.map((blk) =>
         blk.id === blockId ? blockUpdater(blk) : blk,
       );
       return { ...proj, blocks };
-    }, immediateSave);
+    }, immediateSave, undoOpts);
+  }
+
+  /** Applies an undo or redo step to the active document. */
+  function applyHistoryStep(stepFn, kind) {
+    const proj = getActiveProject();
+    if (!proj) return false;
+    const res = stepFn(undoHistories.get(proj.id), proj);
+    if (!res) {
+      showToast(kind === 'undo' ? '元に戻せる操作はありません' : 'やり直せる操作はありません');
+      return false;
+    }
+    undoHistories.set(proj.id, res.history);
+    const restored = { ...res.snapshot, updatedAt: new Date().toISOString() };
+    const exists = (gid) => gid && restored.blocks.some((b) => b.groups.some((g) => g.id === gid));
+    if (!exists(state.selectedGroupId)) {
+      state.selectedGroupId = exists(restored.lastFocusedGroupId)
+        ? restored.lastFocusedGroupId
+        : restored.blocks[0]?.groups[0]?.id || null;
+    }
+    // Sentence edit / split targets may point at sentences that no longer exist.
+    state.editingSentenceTarget = null;
+    state.activeSplitTarget = null;
+    state.projects = state.projects.map((p) => (p.id === restored.id ? restored : p));
+    clearTimeout(saveTimer);
+    pendingSaveProject = null;
+    saveTracker.clearDirty();
+    saveProject(restored);
+    showToast(kind === 'undo' ? '直前の操作を元に戻しました（Ctrl+Shift+Z でやり直し）' : '操作をやり直しました');
+    return true;
   }
 
   async function init() {
@@ -268,6 +314,10 @@ export function createAppStore() {
     showToast,
     getActiveProject,
     flushPendingSave,
+    undo: () => applyHistoryStep(undoStep, 'undo'),
+    redo: () => applyHistoryStep(redoStep, 'redo'),
+    canUndo: () => (undoHistories.get(state.activeProjectId)?.past.length || 0) > 0,
+    canRedo: () => (undoHistories.get(state.activeProjectId)?.future.length || 0) > 0,
     getSaveStatus: () => saveTracker.status,
     onSaveStatusChange: (fn) => saveTracker.subscribe(fn),
     getStats() {
@@ -316,7 +366,7 @@ export function createAppStore() {
     },
     selectGroup(groupId) {
       state.selectedGroupId = groupId;
-      updateActiveProject((proj) => ({ ...proj, lastFocusedGroupId: groupId }));
+      updateActiveProject((proj) => ({ ...proj, lastFocusedGroupId: groupId }), false, { undo: false });
     },
     toggleMemo(groupId, forceOpen = null) {
       const next = new Set(state.openMemoGroupIds);
@@ -387,6 +437,7 @@ export function createAppStore() {
         blocks: reconciled,
         lastFocusedGroupId: reconciled[0]?.groups[0]?.id || null,
       };
+      undoHistories.set(current.id, recordUndoStep(undoHistories.get(current.id), current));
       await saveProject(updated);
       state.projects = state.projects.map((p) => (p.id === updated.id ? updated : p));
       state.selectedGroupId = updated.lastFocusedGroupId;
@@ -408,6 +459,7 @@ export function createAppStore() {
     },
     async removeProject(projectId) {
       await deleteProject(projectId);
+      undoHistories.delete(projectId);
       state.projects = state.projects.filter((p) => p.id !== projectId);
       if (state.activeProjectId === projectId) {
         const next = state.projects[0] || null;
@@ -460,6 +512,7 @@ export function createAppStore() {
       for (const proj of migratedProjects) {
         const saved = await saveProject(proj);
         existingMap.set(saved.id, saved);
+        undoHistories.delete(saved.id); // imported version replaces the document's history
       }
       state.projects = [...existingMap.values()].sort((a, b) =>
         (b.updatedAt || '').localeCompare(a.updatedAt || ''),
@@ -597,7 +650,7 @@ export function createAppStore() {
       mutateBlock(blockId, (blk) => {
         const groups = blk.groups.map((g) => (g.id === groupId ? { ...g, memo } : g));
         return { ...blk, groups };
-      });
+      }, false, { coalesceKey: `memo:${groupId}` });
     },
     toggleGroupTempNoOmission(blockId, groupId, forceValue = null) {
       state.selectedGroupId = groupId;
@@ -684,7 +737,9 @@ export function createAppStore() {
       );
     },
     updateClausePairNote(blockId, groupId, pairId, note) {
-      mutateBlock(blockId, (blk) => updateClausePairNoteInGroup(blk, groupId, pairId, note));
+      mutateBlock(blockId, (blk) => updateClausePairNoteInGroup(blk, groupId, pairId, note), false, {
+        coalesceKey: `clauseNote:${pairId}`,
+      });
     },
     removeClausePair(blockId, groupId, pairId) {
       mutateBlock(blockId, (blk) => removeClausePairInGroup(blk, groupId, pairId));

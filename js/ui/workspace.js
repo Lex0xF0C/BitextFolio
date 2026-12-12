@@ -39,6 +39,7 @@ import {
   WARNING_LABELS,
 } from './render-helpers.js';
 import { createSaveIndicator } from './save-indicator.js';
+import { createUndoControls } from './undo-controls.js';
 
 const VIRTUAL_THRESHOLD = 40;
 const DEFAULT_BLOCK_HEIGHT = 280;
@@ -204,7 +205,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
 
   const toolbarEl = el('div', { className: 'workspace-toolbar' }, [
     el('div', { className: 'toolbar-group' }, [sidebarToggleBtn, filterControl]),
-    el('div', { className: 'toolbar-group' }, [typoToggleBtn, layoutControl]),
+    el('div', { className: 'toolbar-group' }, [createUndoControls(store), typoToggleBtn, layoutControl]),
   ]);
 
   const topSpacer = el('div', { className: 'virtual-spacer' });

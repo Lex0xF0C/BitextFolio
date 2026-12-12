@@ -1715,3 +1715,21 @@ mark.sentence-marker .tm-term-match.is-typo {
   padding: 4px 8px;
   font-weight: 600;
 }
+
+/* Undo / redo buttons in the workspace toolbar (js/ui/undo-controls.js) */
+.undo-controls {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.undo-btn {
+  min-width: 36px;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 16px;
+}
+
+/* Slightly tighter filter/layout tabs so the toolbar (with undo/redo) stays on one row at 1440px. */
+.workspace-toolbar .segmented-btn {
+  padding: 4px 7px;
+}
