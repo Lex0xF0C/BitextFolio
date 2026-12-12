@@ -4,6 +4,16 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-12 — Denser review screen: actions on the selected group, status toggle, narrow-screen shell
+
+- **Sentence actions (B1)**: the six links under every sentence (文を修正, 文を分割, 次文と結合, ↑/↓ ペア, 対応なし枠へ) took about 40% of the reading area, so only 2-3 pairs fit on screen. They are now shown only in the selected group (click a group or use j / k) or while keyboard focus is inside the sentence. The marker chip (マーカ済 n% ×) stays visible because it reports state. Hover does not reveal them, because showing/hiding on hover would move the text while reading. When the selection changes, the newly selected group is kept at the same screen position (`js/ui/selection-anchor.js`) so the clicked text does not jump; at the very top of the document this is not possible (scrollTop cannot go below 0).
+- **Status toggle (B2)**: the label, dropdown, and 「確認済にする」 button showed the same state up to three times. Replaced with one row of buttons 未読 / 読了 / 確認済 / 要確認 (`js/ui/status-buttons.js`), active state shown by icon + text + pressed style. 変更あり is set by the source-replacement diff, not by a person, so it is a read-only badge, not a button (P1: no control lets a human "choose" a machine state, and it disappears once a human picks a status).
+- **Narrow screens (B3)**: at ≤960px the sidebar (already an overlay there) starts closed, opens with 目次切替 over a backdrop, and closes on backdrop click or after jumping to a block. At ≤1280px the six header links move into a 「メニュー ▾」 dropdown; before, they were cut off at 1280px and overlapped the document selector below ~1000px. Breakpoints: 960px reuses the existing single-column rule; 1280px is where the links stopped fitting beside the selector in testing.
+- **Also**: filter tabs in the workspace toolbar use 7px side padding (was 10px) so the toolbar with ↶ / ↷ stays on one row at 1440px.
+- **Rejected**: an "always show actions" setting (adds a toggle before anyone asked for it; can be added later), a "⋯" overflow menu per sentence (one more click for the most frequent edits).
+
+---
+
 ## 2026-12-12 — Undo / redo of document edits (`js/core/undo-history.js`)
 
 - **Decision**: one linear undo/redo history per document, in memory only (lost on reload; not saved to IndexedDB or JSON). Every change that goes through the store's `updateActiveProject` is one step: sentence split/merge/move, sentence edit, Japanese-paragraph edit, block merge/swap/realign, statuses, temporary "訳漏れなし", markers, clause pairs, memos, hint dismissals, and source replacement. Remembering the focused group is not a step. Keys: Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y (outside text fields, where the browser's own undo applies); toolbar buttons ↶ / ↷.
