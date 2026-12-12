@@ -168,7 +168,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 // Ask the browser not to evict this site's storage under pressure (local only, P4).
-if (navigator.storage && typeof navigator.storage.persist === 'function') {
+if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
   navigator.storage.persist().catch(() => {});
 }
 
