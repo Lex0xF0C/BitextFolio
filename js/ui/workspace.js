@@ -38,6 +38,7 @@ import {
   STATUS_META,
   WARNING_LABELS,
 } from './render-helpers.js';
+import { createSaveIndicator } from './save-indicator.js';
 
 const VIRTUAL_THRESHOLD = 40;
 const DEFAULT_BLOCK_HEIGHT = 280;
@@ -119,6 +120,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       }),
     ]),
     el('div', { className: 'header-actions' }, [
+      createSaveIndicator(store),
       themeBtn,
       el('button', {
         type: 'button',

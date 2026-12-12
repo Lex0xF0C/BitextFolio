@@ -54,6 +54,14 @@ test('app boots from index.html, renders sample document, and statuses change on
   window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'v', bubbles: true }));
   assert.ok(await waitFor(() => app.textContent.includes('1 / 7 確認済')), 'v key marks one group verified');
 
+  // Enter must not mark verified, neither on the page nor on a focused button
+  // (a focused button's Enter used to activate the button AND verify the group).
+  window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const anyButton = app.querySelector('button');
+  anyButton.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await sleep(100);
+  assert.ok(app.textContent.includes('1 / 7 確認済'), 'Enter does not mark verified');
+
   assert.equal(networkCalls.length, 0);
   window.close();
 });

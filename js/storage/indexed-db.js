@@ -59,11 +59,46 @@ function readFallback() {
   }
 }
 
+/** @returns {boolean} false when localStorage is missing or full. */
 function writeFallback(data) {
   try {
     localStorage.setItem(FALLBACK_KEY, JSON.stringify(data));
+    return true;
   } catch {
-    // Ignore quota errors in fallback
+    return false;
+  }
+}
+
+export class StorageWriteError extends Error {
+  constructor(message, cause) {
+    super(message);
+    this.name = 'StorageWriteError';
+    this.cause = cause;
+  }
+}
+
+/**
+ * Writes user content (documents, glossary entries) and throws StorageWriteError when
+ * the data was not stored. The localStorage fallback is used only when IndexedDB is
+ * unavailable altogether: if IndexedDB opens but the write fails (e.g. quota), the
+ * fallback would never be read back on load (listProjects reads IndexedDB first), so
+ * writing there would only hide the loss.
+ */
+async function writeUserContent(storeName, executor, applyToFallback) {
+  try {
+    await openDatabase();
+  } catch {
+    const fb = readFallback();
+    applyToFallback(fb);
+    if (!writeFallback(fb)) {
+      throw new StorageWriteError('IndexedDB is unavailable and the localStorage fallback could not be written');
+    }
+    return;
+  }
+  try {
+    await runTx(storeName, 'readwrite', executor);
+  } catch (err) {
+    throw new StorageWriteError('IndexedDB write failed', err);
   }
 }
 
@@ -74,8 +109,15 @@ function runTx(storeName, mode, executor) {
         const tx = db.transaction(storeName, mode);
         const store = tx.objectStore(storeName);
         const req = executor(store);
-        req.onsuccess = () => resolve(req.result);
+        let result;
+        req.onsuccess = () => {
+          result = req.result;
+        };
         req.onerror = () => reject(req.error);
+        // Resolve only when the transaction has committed: a write is not durable
+        // at request success and can still abort (e.g. quota exceeded).
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
       }),
   );
 }
@@ -94,15 +136,14 @@ export async function listProjects() {
 
 export async function saveProject(project) {
   const stamped = { ...project, updatedAt: new Date().toISOString() };
-  try {
-    await runTx(STORE_PROJECTS, 'readwrite', (s) => s.put(stamped));
-    return stamped;
-  } catch {
-    const fb = readFallback();
-    fb.projects[stamped.id] = stamped;
-    writeFallback(fb);
-    return stamped;
-  }
+  await writeUserContent(
+    STORE_PROJECTS,
+    (s) => s.put(stamped),
+    (fb) => {
+      fb.projects[stamped.id] = stamped;
+    },
+  );
+  return stamped;
 }
 
 export async function deleteProject(projectId) {
@@ -150,15 +191,14 @@ export async function listGlossaryEntries() {
 }
 
 export async function saveGlossaryEntry(entry) {
-  try {
-    await runTx(STORE_GLOSSARY, 'readwrite', (s) => s.put(entry));
-    return entry;
-  } catch {
-    const fb = readFallback();
-    fb.glossary[entry.id] = entry;
-    writeFallback(fb);
-    return entry;
-  }
+  await writeUserContent(
+    STORE_GLOSSARY,
+    (s) => s.put(entry),
+    (fb) => {
+      fb.glossary[entry.id] = entry;
+    },
+  );
+  return entry;
 }
 
 export async function deleteGlossaryEntry(entryId) {

@@ -22,6 +22,13 @@ import {
   triggerJsonDownload,
   triggerTextDownload,
 } from '../storage/json-io.js';
+import {
+  confirmAndClearGlossary,
+  confirmAndClearLegacyTm,
+  confirmAndImportGlossary,
+  confirmAndRemoveGlossaryEntry,
+  confirmAndRemoveProject,
+} from './destructive-actions.js';
 import { renderXliffInterchangeSection } from './interchange-panel.js';
 import { el, WARNING_LABELS } from './render-helpers.js';
 
@@ -420,7 +427,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
           type: 'button',
           className: 'btn btn-xs btn-danger',
           textContent: '削除',
-          onClick: () => store.removeProject(proj.id),
+          onClick: () => confirmAndRemoveProject(store, proj),
         }),
       ]);
     });
@@ -630,7 +637,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
       ['j', '次の文グループへ移動'],
       ['k', '前の文グループへ移動'],
       ['↑ / ↓', '画面を上下にスクロール'],
-      ['v / Enter', '選択中グループを「確認済」にする'],
+      ['v', '選択中グループを「確認済」にする'],
       ['r', '選択中グループを「読了」にする'],
       ['t', '選択中グループの「訳漏れなし（一時記録）」を切り替え'],
       ['f', '選択中グループを「要確認」にしてメモを開く'],
@@ -840,7 +847,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
               type: 'button',
               className: 'btn btn-xs btn-danger',
               textContent: '旧文単位TMを削除',
-              onClick: () => store.clearTm(),
+              onClick: () => confirmAndClearLegacyTm(store),
             }),
           ]),
         );
@@ -930,7 +937,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
                   type: 'button',
                   className: 'btn btn-sm btn-danger',
                   textContent: '全削除',
-                  onClick: () => store.clearGlossary(),
+                  onClick: () => confirmAndClearGlossary(store),
                 })
               : null,
           ]),
@@ -1016,7 +1023,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
                     type: 'button',
                     className: 'btn btn-xs btn-danger',
                     textContent: '削除',
-                    onClick: () => store.removeGlossaryItem(entry.id),
+                    onClick: () => confirmAndRemoveGlossaryEntry(store, entry),
                   }),
                 ]),
               ]),
@@ -1359,7 +1366,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
                   store.showToast('取り込める語句行が見つかりませんでした', true);
                   return;
                 }
-                await store.importGlossaryList(entries, replaceCheck.checked);
+                await confirmAndImportGlossary(store, entries, replaceCheck.checked);
               },
             }),
           ]),

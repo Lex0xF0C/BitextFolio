@@ -4,6 +4,17 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-12 — Data-safety: `v`-only verify key, confirm before delete, visible save failures
+
+- **Decision (verify key)**: only `v` sets a group to 確認済. `Enter` is no longer bound (owner decision 2026-12-12). Reason: the global shortcut handler ignored keys only in INPUT/TEXTAREA/SELECT, so pressing Enter on a focused button both activated the button and silently marked the group verified (reproduced in Chromium). An unintended human-looking `verified` is as harmful as an automatic one (P1). Letter shortcuts still work while a button has focus, because after a mouse click focus stays on the button and blocking `j`/`k`/`v` there would break the keyboard workflow.
+- **Decision (destructive actions)**: deleting a document, clearing the glossary, deleting a glossary entry, deleting legacy TM records, and replacing the glossary on CSV/TSV import now ask first in a dialog (`js/ui/confirm-dialog.js`, wrappers in `js/ui/destructive-actions.js`). Document delete and glossary clear/replace offer a backup download (checked by default; JSON for documents, CSV for the glossary, both re-importable). Focus starts on "キャンセル" so an accidental Enter does not delete. Backups are local downloads only (P4).
+- **Decision (saving)**: `saveProject` / `saveGlossaryEntry` now throw `StorageWriteError` when nothing was stored; the store wraps them (`js/state/save-tracker.js`) so UI flows keep working with in-memory data while the header shows 保存済み / 保存中… / ⚠ 保存に失敗 and an error toast appears once. The error state is sticky until a later write succeeds. IndexedDB writes resolve on transaction `complete` instead of request `success`. The localStorage fallback is used only when IndexedDB is unavailable: when IndexedDB opens but a write fails, the fallback would never be read back on load, so it only hid the loss. Debounced saves are flushed on `visibilitychange`/`pagehide`; closing the tab while the last write failed shows the browser's leave-page prompt. `navigator.storage.persist()` is requested once (local only).
+- **Also fixed**: after a debounced save, the store replaced the in-memory project with the copy taken when the save started, which could drop edits made while the write was in flight. It now keeps the in-memory project.
+- **Not changed**: settings writes (`setSetting`) still fall back silently; they hold preferences, not review work. "Saved" uses a neutral grey, not green (green is reserved for human-set states, §4).
+- **Rejected**: `window.confirm()` (not styleable, blocks the page, and cannot offer the backup option); automatic backup downloads without asking (surprising downloads); an undo history for deletes (planned separately as A4 for editing).
+
+---
+
 ## 2026-12-06 — Removed unused sentence-level TM matching (`js/core/tm.js`)
 
 - **Decision**: delete `normalizeTmSentence`, `createTmRecord`, `findTmMatches` (owner approved). They were only referenced by a test; the app stopped auto-saving whole sentences as TM records when TM and glossary were unified (2026-11-21).
