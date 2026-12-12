@@ -49,17 +49,35 @@ import {
   listGlossaryEntries,
   listProjects,
   listTmRecords,
-  saveGlossaryEntry,
-  saveProject,
+  saveGlossaryEntry as writeGlossaryEntry,
+  saveProject as writeProject,
   saveTmRecord,
   setSetting,
 } from '../storage/indexed-db.js';
+import { createSaveTracker } from './save-tracker.js';
 
 const SAVE_DEBOUNCE_MS = 280;
 
 export function createAppStore() {
   const listeners = new Set();
   let saveTimer = null;
+  let pendingSaveProject = null;
+  const saveTracker = createSaveTracker({
+    onError: () =>
+      showToast(
+        '保存に失敗しました。ブラウザの保存領域が不足しているか、利用できない可能性があります。「JSON / XLIFF入出力」からバックアップを保存してください。',
+        true,
+      ),
+  });
+
+  // Wrapped writes: never throw into UI flows, but report failures via saveTracker
+  // (header indicator + error toast) instead of silently losing data.
+  function saveProject(project) {
+    return saveTracker.track(writeProject(project), project);
+  }
+  function saveGlossaryEntry(entry) {
+    return saveTracker.track(writeGlossaryEntry(entry), entry);
+  }
 
   const state = {
     initialized: false,
@@ -112,10 +130,22 @@ export function createAppStore() {
     const proj = getActiveProject();
     if (!proj) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      const saved = await saveProject(proj);
-      state.projects = state.projects.map((p) => (p.id === saved.id ? saved : p));
-    }, SAVE_DEBOUNCE_MS);
+    pendingSaveProject = proj;
+    saveTracker.markDirty();
+    saveTimer = setTimeout(flushPendingSave, SAVE_DEBOUNCE_MS);
+  }
+
+  /** Writes a debounced save now (also called on pagehide / tab hidden). */
+  async function flushPendingSave() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    const proj = pendingSaveProject;
+    pendingSaveProject = null;
+    if (!proj) return;
+    saveTracker.clearDirty();
+    // updateActiveProject already stamped updatedAt in memory. Do not swap in the
+    // returned copy: edits made while the write was in flight would be overwritten.
+    await saveProject(proj);
   }
 
   function updateActiveProject(updater, immediateSave = false) {
@@ -127,6 +157,8 @@ export function createAppStore() {
     notify();
     if (immediateSave) {
       clearTimeout(saveTimer);
+      pendingSaveProject = null;
+      saveTracker.clearDirty();
       saveProject(updated);
     } else {
       scheduleSaveActiveProject();
@@ -235,6 +267,9 @@ export function createAppStore() {
     init,
     showToast,
     getActiveProject,
+    flushPendingSave,
+    getSaveStatus: () => saveTracker.status,
+    onSaveStatusChange: (fn) => saveTracker.subscribe(fn),
     getStats() {
       return computeProjectStats(getActiveProject(), state.glossary, state.jaNormOptions);
     },

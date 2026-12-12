@@ -118,7 +118,9 @@ document.addEventListener('keydown', (e) => {
   const ownerBlock = proj.blocks.find((b) => b.groups.some((g) => g.id === groupId));
   if (!ownerBlock) return;
 
-  if (e.key === 'v' || e.key === 'Enter') {
+  // Only 'v' marks verified. Enter is not bound: on a focused button Enter also
+  // activates the button, which silently marked the group verified (P1).
+  if (e.key === 'v') {
     e.preventDefault();
     store.setGroupStatus(ownerBlock.id, groupId, 'verified');
     workspace.stepSelectedGroup(1);
@@ -148,5 +150,26 @@ document.addEventListener('keydown', (e) => {
     });
   }
 });
+
+// Write any debounced change before the tab is hidden or closed, and warn on close
+// while the last write failed (the change exists only in memory).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') store.flushPendingSave();
+});
+window.addEventListener('pagehide', () => {
+  store.flushPendingSave();
+});
+window.addEventListener('beforeunload', (e) => {
+  store.flushPendingSave();
+  if (store.getSaveStatus() === 'error') {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+// Ask the browser not to evict this site's storage under pressure (local only, P4).
+if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+  navigator.storage.persist().catch(() => {});
+}
 
 store.init();

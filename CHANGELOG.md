@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first). Rel
 
 ## Unreleased
 
+- Only the `v` key marks a group 確認済 (`Enter` removed; it also fired when a button had focus and silently verified the group). Deleting a document, clearing/replacing the glossary, deleting a glossary entry, and deleting legacy TM records now ask for confirmation, with an optional backup download for document delete and glossary clear/replace. Save failures are no longer silent: the header shows 保存済み / 保存中… / ⚠ 保存に失敗 with an error toast; pending saves are written when the tab is hidden or closed. Saved data format unchanged. Tests: `tests/data-safety.test.js`, `tests/ui-smoke.test.js`.
+
 - Number check rewritten as one-to-one matching (`js/core/numbers.js`, used by `detectGroupHints`): numbers on both sides are paired and cancelled out, instead of testing substring presence in the other text. Fixes: English `89` no longer satisfied by the `89` in `1898年`; repeated numbers are counted; `2024/12/07` vs `2024年12月7日` (leading zero) and `10-20` vs `10〜20` / `10から20` / `03(1234)5678` no longer false-warn; letter-glued codes (`COVID-19`, `v2.0`) are not reported as numbers. New `NUMBER_ORDER` hint (info): the same numbers appear in a different order (e.g. `89 and 98` vs `98と89`, `3/4` vs `4/3`). Tests: `tests/numbers.test.js`. Saved data format unchanged.
 
 - Number check: when the English text names a month (`January`, `Jan.`, `Sept.` ...) and the Japanese writes it as `N月` (e.g. `1月`, `1～3月`), the Japanese number is no longer reported as `EXTRA_JA_NUMBER` ("英文にない数値の混入疑い"). Backed by a fixed 12-month table in `js/core/months.js`. Only the matching month number is exempt; saved data format unchanged. Tests: `tests/months.test.js`.

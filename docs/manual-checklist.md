@@ -11,5 +11,6 @@ Automated safety net: `node --test tests/*.test.js` (includes jsdom smoke tests)
 - [ ] Type in a memo, the Japanese-paragraph editor, and the sentence editor; confirm values are shown and focus survives a re-render.
 - [ ] Register a term from the context menu and from the quick-register bar; confirm the underline and warning strips appear, and that "許容・非表示" / "元に戻す" work.
 - [ ] Import dialog, replace-source dialog, JSON export/import, XLIFF export/import, theme toggle, search and filters.
+- [ ] Delete a document / clear the glossary: a confirmation dialog appears (Escape cancels, backup checkbox downloads a file). Header shows 保存済み after an edit.
 - [ ] DevTools: no CSP errors in the Console, zero external requests in the Network tab.
 - [ ] Reload the page: previously saved documents and glossary are still there.

@@ -1676,3 +1676,42 @@ mark.sentence-marker .tm-term-match.is-typo {
     break-inside: avoid;
   }
 }
+
+/* Confirmation dialog for destructive actions (js/ui/confirm-dialog.js) */
+.modal-backdrop.is-confirm-layer {
+  z-index: 80;
+}
+
+.modal-dialog.is-confirm {
+  max-width: 480px;
+}
+
+.confirm-message {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.confirm-backup {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Save state indicator in the header (js/ui/save-indicator.js) */
+.save-indicator {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.save-indicator[data-save-status='error'] {
+  color: var(--status-danger-fg);
+  background-color: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  font-weight: 600;
+}
