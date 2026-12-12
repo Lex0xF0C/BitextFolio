@@ -63,7 +63,21 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.ctrlKey || e.metaKey || e.altKey) {
+  // Undo / redo of document edits. Inside text fields the browser's own undo applies
+  // (handled by the early return above).
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      store.undo();
+    } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+      e.preventDefault();
+      store.redo();
+    }
+    return;
+  }
+
+  if (e.altKey) {
     return;
   }
 

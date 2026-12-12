@@ -4,6 +4,17 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-12 — Undo / redo of document edits (`js/core/undo-history.js`)
+
+- **Decision**: one linear undo/redo history per document, in memory only (lost on reload; not saved to IndexedDB or JSON). Every change that goes through the store's `updateActiveProject` is one step: sentence split/merge/move, sentence edit, Japanese-paragraph edit, block merge/swap/realign, statuses, temporary "訳漏れなし", markers, clause pairs, memos, hint dismissals, and source replacement. Remembering the focused group is not a step. Keys: Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y (outside text fields, where the browser's own undo applies); toolbar buttons ↶ / ↷.
+- **Why linear and not a separate history for statuses (as first suggested in the plan)**: each step is a whole-document snapshot. With two histories, undoing a structural edit would also roll back statuses set after it, or a status undo could target a group that a later split removed. One linear history behaves like any text editor and is predictable.
+- **Thresholds**: `UNDO_LIMIT = 100` steps per document (enough for a session's recent edits; snapshots share unchanged blocks, so memory stays small). `COALESCE_MS = 1500`: keystrokes in the same memo / clause note within 1.5 s form one step, so undo does not walk back one character at a time.
+- **P1**: undo can restore a 確認済 that a human set earlier, and redo can re-apply it. Both are explicit human actions restoring a human-set state; no machine path sets `verified`.
+- **Not in the history**: glossary edits, settings, document delete (protected by a confirmation dialog instead), and JSON import (an imported document replaces its history).
+- **Rejected**: persisting history (larger saved data, and old snapshots would need schema migration); per-block histories (cross-block merges would not fit).
+
+---
+
 ## 2026-12-12 — Data-safety: `v`-only verify key, confirm before delete, visible save failures
 
 - **Decision (verify key)**: only `v` sets a group to 確認済. `Enter` is no longer bound (owner decision 2026-12-12). Reason: the global shortcut handler ignored keys only in INPUT/TEXTAREA/SELECT, so pressing Enter on a focused button both activated the button and silently marked the group verified (reproduced in Chromium). An unintended human-looking `verified` is as harmful as an automatic one (P1). Letter shortcuts still work while a button has focus, because after a mouse click focus stays on the button and blocking `j`/`k`/`v` there would break the keyboard workflow.
