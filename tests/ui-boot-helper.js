@@ -30,7 +30,7 @@ export async function bootApp(url = 'http://localhost/') {
     networkCalls.push(a);
     throw new Error('network forbidden');
   };
-  for (const k of ['window', 'document', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'CSS', 'Node', 'HTMLElement', 'KeyboardEvent', 'MouseEvent', 'Event', 'getComputedStyle', 'ResizeObserver', 'IntersectionObserver']) {
+  for (const k of ['window', 'document', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'CSS', 'Node', 'Element', 'HTMLElement', 'KeyboardEvent', 'MouseEvent', 'Event', 'getComputedStyle', 'ResizeObserver', 'IntersectionObserver']) {
     if (window[k] !== undefined) {
       Object.defineProperty(globalThis, k, { value: window[k], configurable: true, writable: true });
     }
@@ -41,6 +41,9 @@ export async function bootApp(url = 'http://localhost/') {
   globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} };
   Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 800 });
   Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1200 });
+  // jsdom has no scrolling: make the scroll calls no-ops instead of uncaught errors.
+  window.Element.prototype.scrollTo ||= function scrollTo() {};
+  window.Element.prototype.scrollIntoView ||= function scrollIntoView() {};
 
   await import(pathToFileURL(path.join(ROOT, 'js', 'main.js')).href);
   const app = window.document.getElementById('app');
