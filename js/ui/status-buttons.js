@@ -9,6 +9,7 @@
  */
 
 import { el, STATUS_META } from './render-helpers.js';
+import { lockIfAutomation } from './automation-mode.js';
 
 export const HUMAN_STATUSES = ['unread', 'read', 'verified', 'needs_review'];
 
@@ -17,9 +18,15 @@ const KEY_HINT = { read: 'R', verified: 'V', needs_review: 'F' };
 /**
  * @param {string} currentStatus
  * @param {(status: string) => void} onSet
+ * @param {string} [groupName] e.g. "ブロック #03 グループ 1（EN-1 ↔ JA-1）": names the
+ *   button group so repeated buttons can be told apart (screen readers, automation).
  */
-export function renderStatusButtons(currentStatus, onSet) {
-  const group = el('div', { className: 'status-toggle', role: 'group', 'aria-label': 'グループの確認状態' });
+export function renderStatusButtons(currentStatus, onSet, groupName = '') {
+  const group = el('div', {
+    className: 'status-toggle',
+    role: 'group',
+    'aria-label': groupName ? `${groupName}の確認状態` : 'グループの確認状態',
+  });
   if (currentStatus === 'source_changed') {
     const meta = STATUS_META.source_changed;
     group.appendChild(
@@ -35,7 +42,7 @@ export function renderStatusButtons(currentStatus, onSet) {
     const active = currentStatus === status;
     const key = KEY_HINT[status];
     group.appendChild(
-      el('button', {
+      el('button', lockIfAutomation({
         type: 'button',
         className: `status-toggle-btn ${meta.className}${active ? ' is-active' : ''}`,
         'aria-pressed': active ? 'true' : 'false',
@@ -45,7 +52,7 @@ export function renderStatusButtons(currentStatus, onSet) {
         onClick: () => {
           if (!active) onSet(status);
         },
-      }),
+      })),
     );
   }
   return group;

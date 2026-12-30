@@ -6,6 +6,7 @@
  * CSP-safe (P5): built with el(), no inline styles or handlers.
  */
 
+import { uniqueId } from './dialog-a11y.js';
 import { el } from './render-helpers.js';
 
 /**
@@ -60,13 +61,21 @@ export function openConfirmDialog({
       onClick: () => finish(true),
     });
 
+    const titleId = uniqueId('confirm-title');
+    const messageId = uniqueId('confirm-message');
     const dialog = el(
       'div',
-      { className: 'modal-dialog is-confirm', role: 'alertdialog', 'aria-modal': 'true' },
+      {
+        className: 'modal-dialog is-confirm',
+        role: 'alertdialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+        'aria-describedby': messageId,
+      },
       [
-        el('div', { className: 'modal-header' }, [el('h2', { textContent: title })]),
+        el('div', { className: 'modal-header' }, [el('h2', { id: titleId, textContent: title })]),
         el('div', { className: 'modal-body' }, [
-          el('p', { className: 'confirm-message', textContent: message }),
+          el('p', { className: 'confirm-message', id: messageId, textContent: message }),
           backupCheck
             ? el('label', { className: 'confirm-backup' }, [backupCheck, doc.createTextNode(` ${backupLabel}`)])
             : null,

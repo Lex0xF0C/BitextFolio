@@ -3,7 +3,7 @@
  * JSON Export/Import & Multi-document Manager, Abbreviation Settings, and Shortcut Cheat Sheet.
  */
 
-import { buildEnglishOnlyPairs, pairClassifiedBlocks, splitIntoRawBlocks } from '../core/block-parser.js';
+import { parseTsvBitext, splitIntoRawBlocks } from '../core/block-parser.js';
 import { SAMPLE_SOURCE_TEXT } from '../core/document-builder.js';
 import {
   parseGlossaryDelimited,
@@ -30,7 +30,10 @@ import {
   confirmAndRemoveProject,
 } from './destructive-actions.js';
 import { renderXliffInterchangeSection } from './interchange-panel.js';
-import { el, WARNING_LABELS } from './render-helpers.js';
+import { renderTextInterchangeSection } from './text-interchange.js';
+import { enhanceDialog, focusFirstField, uniqueId } from './dialog-a11y.js';
+import { renderImportModeButtons, renderImportPreview } from './import-preview.js';
+import { el } from './render-helpers.js';
 
 export function mountModals(modalRoot, store, onJumpToGroup) {
   function renderImportModal(mode) {
@@ -39,11 +42,16 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     let draftTitle = isReplace && activeProj ? activeProj.title : '';
     let draftText = '';
     let draftRawBlocks = [];
-    let draftInputMode = 'alternating'; // 'alternating' | 'english_only'
+    let draftInputMode = 'alternating'; // see IMPORT_MODES in import-preview.js
     let draftSplitInsideList = isReplace && activeProj ? Boolean(activeProj.splitInsideList) : false;
+
+    const titleId = uniqueId('import-title');
+    const textId = uniqueId('import-text');
+    const fileId = uniqueId('import-file');
 
     const titleInput = el('input', {
       type: 'text',
+      id: titleId,
       className: 'text-input',
       placeholder: '例: 災害対応ハンドブック 第2章',
       value: draftTitle,
@@ -52,39 +60,25 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
       },
     });
 
-    const modeControl = el('div', { className: 'segmented-control', role: 'group', 'aria-label': '取り込み形式' });
+    const modeControl = el('div', {
+      className: 'segmented-control is-wrap',
+      role: 'group',
+      'aria-label': '取り込み形式',
+    });
     const listSplitControl = el('div', {
       className: 'segmented-control',
       role: 'group',
       'aria-label': '番号・箇条書き行の文分割設定',
     });
 
+    function setMode(nextMode) {
+      draftInputMode = nextMode;
+      renderModeControl();
+      updatePreview();
+    }
+
     function renderModeControl() {
-      modeControl.textContent = '';
-      modeControl.appendChild(
-        el('button', {
-          type: 'button',
-          className: `segmented-btn${draftInputMode === 'alternating' ? ' is-active' : ''}`,
-          textContent: '交互対訳（英語段落 → 日本語段落）',
-          onClick: () => {
-            draftInputMode = 'alternating';
-            renderModeControl();
-            updatePreview();
-          },
-        }),
-      );
-      modeControl.appendChild(
-        el('button', {
-          type: 'button',
-          className: `segmented-btn${draftInputMode === 'english_only' ? ' is-active' : ''}`,
-          textContent: '英語原文のみ（後から段落ごとに日本語入力）',
-          onClick: () => {
-            draftInputMode = 'english_only';
-            renderModeControl();
-            updatePreview();
-          },
-        }),
-      );
+      renderImportModeButtons(modeControl, draftInputMode, setMode);
     }
 
     function renderListSplitControl() {
@@ -93,6 +87,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
         el('button', {
           type: 'button',
           className: `segmented-btn${!draftSplitInsideList ? ' is-active' : ''}`,
+          'aria-pressed': !draftSplitInsideList ? 'true' : 'false',
           textContent: '箇条書きとして行単位で分割（標準）',
           title: '複数の (1) や ・ があるブロックを1行1項目として扱います（単一の (1) 段落は常に文末で分割します）',
           onClick: () => {
@@ -106,6 +101,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
         el('button', {
           type: 'button',
           className: `segmented-btn${draftSplitInsideList ? ' is-active' : ''}`,
+          'aria-pressed': draftSplitInsideList ? 'true' : 'false',
           textContent: '条文の項など行内も文末（。/.）で分割',
           title: '法律の条文の (1)(2) 項のように複数文を含む場合、各項目の中もピリオドや句点で文分割します',
           onClick: () => {
@@ -119,17 +115,24 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     renderModeControl();
     renderListSplitControl();
 
+    function setDraftText(content) {
+      draftText = content;
+      draftRawBlocks = splitIntoRawBlocks(draftText);
+      updatePreview();
+    }
+
     const textArea = el('textarea', {
+      id: textId,
       className: 'source-textarea',
       placeholder: '空行で区切られたテキストを貼り付けてください（UTF-8）...',
-      onInput: (e) => {
-        draftText = e.target.value;
-        draftRawBlocks = splitIntoRawBlocks(draftText);
-        updatePreview();
-      },
+      onInput: (e) => setDraftText(e.target.value),
     });
 
-    const previewBox = el('div', { className: 'preview-warnings-list' });
+    const previewBox = el('div', {
+      className: 'preview-warnings-list',
+      role: 'region',
+      'aria-label': '段落判定プレビュー',
+    });
     const submitBtn = el('button', {
       type: 'button',
       className: 'btn btn-primary',
@@ -137,6 +140,10 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
       onClick: async () => {
         if (!draftText.trim() || draftRawBlocks.length === 0) {
           store.showToast('テキストを入力するかファイルを読み込んでください', true);
+          return;
+        }
+        if (draftInputMode === 'tsv' && parseTsvBitext(draftText).pairs.length === 0) {
+          store.showToast('2列（英文<Tab>和文）の行が見つかりません', true);
           return;
         }
         if (isReplace) {
@@ -160,122 +167,47 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     });
 
     function updatePreview() {
-      previewBox.textContent = '';
-      if (draftRawBlocks.length === 0) {
-        previewBox.appendChild(
-          el('div', {
-            className: 'meta-sep',
-            textContent: 'テキストを入力すると、ブロック分割と言語判定のプレビューが表示されます。',
-          }),
-        );
-        return;
-      }
-
-      if (draftInputMode === 'english_only') {
-        const pairs = buildEnglishOnlyPairs(draftRawBlocks);
-        previewBox.appendChild(
-          el('div', {
-            textContent: `英語原文のみモード: ${pairs.length}個の英語段落を作成します（読み込み後、各ブロック内で日本語訳を入力できます）`,
-          }),
-        );
-        draftRawBlocks.forEach((blk, idx) => {
-          const snippet = blk.rawText.slice(0, 72).replace(/\s+/g, ' ');
-          previewBox.appendChild(
-            el('div', { className: 'toolbar-group' }, [
-              el('span', { className: 'tabular-nums', textContent: `#${idx + 1} [英語]` }),
-              el('span', { textContent: snippet }),
-            ]),
-          );
-        });
-        return;
-      }
-
-      const pairs = pairClassifiedBlocks(draftRawBlocks);
-      const warningPairs = pairs.filter((p) => p.warnings.length > 0);
-      previewBox.appendChild(
-        el('div', {
-          textContent: `検出ブロック数: ${draftRawBlocks.length}段落 → ペア数: ${pairs.length}組（警告: ${warningPairs.length}件）`,
-        }),
-      );
-
-      const allEn = draftRawBlocks.length >= 2 && draftRawBlocks.every((b) => b.effectiveLang === 'en');
-      if (allEn) {
-        previewBox.appendChild(
-          el('div', { className: 'toolbar-group' }, [
-            el('span', {
-              className: 'status-needs_review',
-              textContent: 'すべて英語段落として検出されました。後から日本語を入力する場合は「英語原文のみ」モードに切り替えてください。',
-            }),
-            el('button', {
-              type: 'button',
-              className: 'btn btn-xs',
-              textContent: '英語原文のみモードに切替',
-              onClick: () => {
-                draftInputMode = 'english_only';
-                renderModeControl();
-                updatePreview();
-              },
-            }),
-          ]),
-        );
-      }
-
-      draftRawBlocks.forEach((blk, idx) => {
-        const langLabel =
-          blk.effectiveLang === 'en'
-            ? '英語'
-            : blk.effectiveLang === 'ja'
-              ? '日本語'
-              : '判定曖昧';
-        const snippet = blk.rawText.slice(0, 64).replace(/\s+/g, ' ');
-        const row = el('div', { className: 'toolbar-group' }, [
-          el('span', { className: 'tabular-nums', textContent: `#${idx + 1}` }),
-          el('button', {
-            type: 'button',
-            className: 'btn btn-xs',
-            textContent: `言語: ${langLabel}（切替）`,
-            onClick: () => {
-              blk.effectiveLang = blk.effectiveLang === 'en' ? 'ja' : 'en';
-              updatePreview();
-            },
-          }),
-          el('span', { textContent: snippet }),
-        ]);
-        previewBox.appendChild(row);
+      renderImportPreview(previewBox, {
+        mode: draftInputMode,
+        text: draftText,
+        rawBlocks: draftRawBlocks,
+        onToggleLang: (rawIndex) => {
+          const blk = draftRawBlocks.find((b) => b.rawIndex === rawIndex);
+          if (!blk) return;
+          blk.effectiveLang = blk.effectiveLang === 'en' ? 'ja' : 'en';
+          updatePreview();
+          /** @type {HTMLElement|null} */ (
+            previewBox.querySelector(`[data-preview-para="${rawIndex}"] button`)
+          )?.focus();
+        },
+        onSwitchMode: setMode,
       });
+    }
 
-      if (warningPairs.length > 0) {
-        warningPairs.forEach((p, wIdx) => {
-          previewBox.appendChild(
-            el('div', {
-              className: 'status-needs_review',
-              textContent: `警告 ${wIdx + 1}: ${p.warnings.map((w) => WARNING_LABELS[w] || w).join(' / ')}`,
-            }),
-          );
-        });
+    async function loadFile(file) {
+      if (!file) return;
+      try {
+        const content = await readFileAsUtf8(file);
+        textArea.value = content;
+        if (!draftTitle) {
+          draftTitle = file.name.replace(/\.(txt|md|tsv)$/i, '');
+          titleInput.value = draftTitle;
+        }
+        if (/\.tsv$/i.test(file.name) && draftInputMode !== 'tsv') {
+          draftInputMode = 'tsv';
+          renderModeControl();
+        }
+        setDraftText(content);
+      } catch (err) {
+        store.showToast(err.message, true);
       }
     }
 
     const fileInput = el('input', {
       type: 'file',
-      accept: '.txt,.md,text/plain,text/markdown',
-      onChange: async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-          const content = await readFileAsUtf8(file);
-          textArea.value = content;
-          draftText = content;
-          if (!draftTitle) {
-            draftTitle = file.name.replace(/\.(txt|md)$/i, '');
-            titleInput.value = draftTitle;
-          }
-          draftRawBlocks = splitIntoRawBlocks(draftText);
-          updatePreview();
-        } catch (err) {
-          store.showToast(err.message, true);
-        }
-      },
+      id: fileId,
+      accept: '.txt,.md,.tsv,text/plain,text/markdown,text/tab-separated-values',
+      onChange: (e) => loadFile(e.target.files?.[0]),
     });
 
     const dropzone = el(
@@ -287,28 +219,17 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
           dropzone.classList.add('is-dragover');
         },
         onDragleave: () => dropzone.classList.remove('is-dragover'),
-        onDrop: async (e) => {
+        onDrop: (e) => {
           e.preventDefault();
           dropzone.classList.remove('is-dragover');
-          const file = e.dataTransfer?.files?.[0];
-          if (!file) return;
-          try {
-            const content = await readFileAsUtf8(file);
-            textArea.value = content;
-            draftText = content;
-            if (!draftTitle) {
-              draftTitle = file.name.replace(/\.(txt|md)$/i, '');
-              titleInput.value = draftTitle;
-            }
-            draftRawBlocks = splitIntoRawBlocks(draftText);
-            updatePreview();
-          } catch (err) {
-            store.showToast(err.message, true);
-          }
+          loadFile(e.dataTransfer?.files?.[0]);
         },
       },
       [
-        el('div', { textContent: '.txt / .md ファイルをここへドラッグ＆ドロップ、または選択（UTF-8）' }),
+        el('label', {
+          for: fileId,
+          textContent: '.txt / .md / .tsv ファイルをここへドラッグ＆ドロップ、または選択（UTF-8）',
+        }),
         fileInput,
       ],
     );
@@ -331,7 +252,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
       ]),
       el('div', { className: 'modal-body' }, [
         el('div', { className: 'form-field' }, [
-          el('label', { className: 'form-label', textContent: 'ドキュメント名' }),
+          el('label', { className: 'form-label', for: titleId, textContent: 'ドキュメント名' }),
           titleInput,
         ]),
         el('div', { className: 'form-field' }, [
@@ -345,20 +266,18 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
         dropzone,
         el('div', { className: 'form-field' }, [
           el('div', { className: 'toolbar-group' }, [
-            el('label', { className: 'form-label', textContent: '対訳テキスト' }),
+            el('label', { className: 'form-label', for: textId, textContent: '対訳テキスト' }),
             el('button', {
               type: 'button',
               className: 'btn btn-xs',
               textContent: 'サンプル文を挿入',
               onClick: () => {
                 textArea.value = SAMPLE_SOURCE_TEXT;
-                draftText = SAMPLE_SOURCE_TEXT;
                 if (!draftTitle) {
                   draftTitle = 'サンプル対訳（インシデント対応・脆弱性調整）';
                   titleInput.value = draftTitle;
                 }
-                draftRawBlocks = splitIntoRawBlocks(draftText);
-                updatePreview();
+                setDraftText(SAMPLE_SOURCE_TEXT);
               },
             }),
           ]),
@@ -386,6 +305,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     const jsonFileInput = el('input', {
       type: 'file',
       accept: '.json,application/json',
+      'aria-label': 'JSON ファイルを選択して復元・追加インポート',
       onChange: async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -404,7 +324,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
         type: 'text',
         className: 'text-input',
         value: proj.title,
-        'aria-label': 'ドキュメント名変更',
+        'aria-label': `「${proj.title}」の名前変更`,
       });
       return el('div', { className: 'toolbar-group' }, [
         renameInput,
@@ -412,12 +332,14 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
           type: 'button',
           className: 'btn btn-xs',
           textContent: '名前保存',
+          'aria-label': `「${proj.title}」の名前を保存`,
           onClick: () => store.renameProject(proj.id, renameInput.value),
         }),
         el('button', {
           type: 'button',
           className: 'btn btn-xs',
           textContent: '開く',
+          'aria-label': `「${proj.title}」を開く`,
           onClick: async () => {
             await store.selectProject(proj.id);
             store.closeModal();
@@ -427,6 +349,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
           type: 'button',
           className: 'btn btn-xs btn-danger',
           textContent: '削除',
+          'aria-label': `「${proj.title}」を削除`,
           onClick: () => confirmAndRemoveProject(store, proj),
         }),
       ]);
@@ -490,6 +413,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
           }),
           jsonFileInput,
         ]),
+        renderTextInterchangeSection(activeProj, store),
         el('div', { className: 'form-field' }, [
           el('span', {
             className: 'form-label',
@@ -707,28 +631,32 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     const activeProj = store.getActiveProject();
     let editingId = null;
 
-    const tabBar = el('div', { className: 'segmented-control', role: 'tablist' }, [
+    const tabBar = el('div', { className: 'segmented-control', role: 'group', 'aria-label': '用語集の表示切替' }, [
       el('button', {
         type: 'button',
         className: `segmented-btn${activeTab === 'list' ? ' is-active' : ''}`,
+        'aria-pressed': activeTab === 'list' ? 'true' : 'false',
         textContent: `登録一覧・追加 (${store.state.glossary.length})`,
         onClick: () => store.openModal('glossary', 'list'),
       }),
       el('button', {
         type: 'button',
         className: `segmented-btn${activeTab === 'candidates' ? ' is-active' : ''}`,
+        'aria-pressed': activeTab === 'candidates' ? 'true' : 'false',
         textContent: '用語候補抽出（共起分析）',
         onClick: () => store.openModal('glossary', 'candidates'),
       }),
       el('button', {
         type: 'button',
         className: `segmented-btn${activeTab === 'lookup' ? ' is-active' : ''}`,
+        'aria-pressed': activeTab === 'lookup' ? 'true' : 'false',
         textContent: '日→英 逆引き検索',
         onClick: () => store.openModal('glossary', 'lookup'),
       }),
       el('button', {
         type: 'button',
         className: `segmented-btn${activeTab === 'csv' ? ' is-active' : ''}`,
+        'aria-pressed': activeTab === 'csv' ? 'true' : 'false',
         textContent: 'CSV / TSV / TMX 入出力',
         onClick: () => store.openModal('glossary', 'csv'),
       }),
@@ -1060,6 +988,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
             el('button', {
               type: 'button',
               className: `segmented-btn${minFreq === freq ? ' is-active' : ''}`,
+              'aria-pressed': minFreq === freq ? 'true' : 'false',
               textContent: `${freq}回以上出現`,
               onClick: () => {
                 minFreq = freq;
@@ -1080,6 +1009,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
             el('button', {
               type: 'button',
               className: `segmented-btn${minN === nVal ? ' is-active' : ''}`,
+              'aria-pressed': minN === nVal ? 'true' : 'false',
               textContent: label,
               onClick: () => {
                 minN = nVal;
@@ -1096,6 +1026,7 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
             el('button', {
               type: 'button',
               className: `segmented-btn${maxResults === limit ? ' is-active' : ''}`,
+              'aria-pressed': maxResults === limit ? 'true' : 'false',
               textContent: `${limit}件`,
               onClick: () => {
                 maxResults = limit;
@@ -1403,9 +1334,25 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     ]);
   }
 
+  let openModalName = null;
+  /** @type {HTMLElement|null} element that had focus before the dialog opened */
+  let focusBeforeModal = null;
+
   function renderModal(state) {
     modalRoot.textContent = '';
-    if (!state.activeModal) return;
+    if (!state.activeModal) {
+      if (openModalName !== null) {
+        openModalName = null;
+        if (focusBeforeModal && focusBeforeModal.isConnected) focusBeforeModal.focus();
+        focusBeforeModal = null;
+      }
+      return;
+    }
+    const isNewlyOpened = openModalName !== state.activeModal;
+    if (openModalName === null) {
+      focusBeforeModal = /** @type {HTMLElement|null} */ (document.activeElement);
+    }
+    openModalName = state.activeModal;
 
     const backdrop = el('div', {
       className: 'modal-backdrop',
@@ -1427,6 +1374,11 @@ export function mountModals(modalRoot, store, onJumpToGroup) {
     }
 
     modalRoot.appendChild(backdrop);
+    const dialog = /** @type {HTMLElement|null} */ (backdrop.querySelector('.modal-dialog'));
+    if (dialog) {
+      enhanceDialog(dialog);
+      if (isNewlyOpened) focusFirstField(dialog);
+    }
   }
 
   return { renderModal };

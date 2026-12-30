@@ -1920,3 +1920,53 @@ mark.sentence-marker .tm-term-match.is-typo {
   border-color: var(--border-strong);
   font-weight: 600;
 }
+
+/* Automation mode (?mode=agent): permanent banner, see js/ui/automation-mode.js */
+.automation-banner {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 20px;
+  background-color: var(--status-changed-bg);
+  border-bottom: 1px solid var(--status-changed-border);
+  color: var(--status-changed-fg);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* Import dialog: mode buttons wrap on narrow dialogs; neutral notes in the preview */
+.segmented-control.is-wrap {
+  flex-wrap: wrap;
+}
+
+.preview-note {
+  color: var(--text-secondary);
+}
+
+/* Error toasts stay until closed */
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.toast-close {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Text export / import in the JSON / XLIFF dialog */
+.interchange-output,
+.interchange-paste {
+  min-height: 96px;
+  height: 140px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+}

@@ -7,6 +7,8 @@ import {
   buildEnglishOnlyPairs,
   isListLine,
   pairClassifiedBlocks,
+  pairBlocksByPosition,
+  parseTsvBitext,
   splitIntoRawBlocks,
 } from './block-parser.js';
 import {
@@ -91,11 +93,25 @@ export function buildAlignmentBlock(enRaw, jaRaw, index, options = {}) {
  * Parses raw text (or manually adjusted rawBlocks) into AlignmentBlock[].
  */
 export function parseDocumentBlocks(rawText, options = {}) {
+  if (options.inputMode === 'tsv') {
+    return buildBlocksFromPairs(parseTsvBitext(rawText).pairs, options);
+  }
   const rawBlocks = options.rawBlocks || splitIntoRawBlocks(rawText);
   const pairs =
     options.inputMode === 'english_only'
       ? buildEnglishOnlyPairs(rawBlocks)
-      : pairClassifiedBlocks(rawBlocks);
+      : options.inputMode === 'alternating_position'
+        ? pairBlocksByPosition(rawBlocks)
+        : pairClassifiedBlocks(rawBlocks);
+  return buildBlocksFromPairs(pairs, options);
+}
+
+/**
+ * @param {Array<{ enRaw: string, jaRaw: string, enLang: any, jaLang: any,
+ *   enConfidence: number, jaConfidence: number, warnings: string[] }>} pairs
+ * @param {any} options
+ */
+function buildBlocksFromPairs(pairs, options) {
   return pairs.map((pair, idx) =>
     buildAlignmentBlock(pair.enRaw, pair.jaRaw, idx, {
       abbreviations: options.abbreviations,

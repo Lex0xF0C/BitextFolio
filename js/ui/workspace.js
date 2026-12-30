@@ -2,6 +2,9 @@
  * Main workspace UI controller: persistent shell + surgical region updates + virtual windowing.
  */
 
+import { blockTitleId, groupLabel, shortenSidebarPreview } from './a11y-labels.js';
+import { lockIfAutomation } from './automation-mode.js';
+import { renderToasts } from './toast-region.js';
 import { createContextMenu } from './context-menu.js';
 import {
   clearBrowserSelection,
@@ -193,7 +196,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     onClick: () => store.toggleSidebar(),
   });
 
-  const filterControl = el('div', { className: 'segmented-control', role: 'tablist', 'aria-label': '状態フィルタ' });
+  const filterControl = el('div', { className: 'segmented-control', role: 'group', 'aria-label': '状態フィルタ' });
   const layoutControl = el('div', { className: 'segmented-control', role: 'group', 'aria-label': '表示レイアウト' });
   const typoToggleBtn = el('button', {
     type: 'button',
@@ -218,7 +221,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
   const topSpacer = el('div', { className: 'virtual-spacer' });
   const blocksList = el('div', { className: 'blocks-list' });
   const bottomSpacer = el('div', { className: 'virtual-spacer' });
-  const blocksViewport = el('main', { className: 'blocks-viewport', tabindex: '-1' }, [
+  const blocksViewport = el('main', { className: 'blocks-viewport', tabindex: '-1', 'aria-label': '対訳本文' }, [
     topSpacer,
     blocksList,
     bottomSpacer,
@@ -486,6 +489,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     const section = el('section', {
       className: sectionClasses.join(' '),
       dataset: { blockId: block.id },
+      'aria-labelledby': blockTitleId(block),
     });
 
     const verifiedInBlock = block.groups.filter((g) => g.status === 'verified').length;
@@ -493,6 +497,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     const headerInfo = el('div', { className: 'block-header-info' }, [
       el('span', {
         className: 'block-number tabular-nums',
+        id: blockTitleId(block),
         textContent: `ブロック #${String(block.index + 1).padStart(2, '0')}`,
       }),
       el('span', { className: 'meta-sep', textContent: '·' }),
@@ -587,12 +592,12 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
           onClick: () => store.mergeBlockAndBoundarySentences(block.index, 'both'),
         });
       })(),
-      el('button', {
+      el('button', lockIfAutomation({
         type: 'button',
         className: 'btn btn-xs',
         textContent: 'すべて確認済',
         onClick: () => store.setBlockAllStatus(block.id, 'verified'),
-      }),
+      })),
     ]);
 
     section.appendChild(el('header', { className: 'block-header' }, [headerInfo, blockActions]));
@@ -692,7 +697,9 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       const isSelected = store.state.selectedGroupId === group.id;
       const groupEl = el('div', {
         className: `alignment-group${isSelected ? ' is-selected' : ''}`,
-        dataset: { groupId: group.id },
+        role: 'group',
+        'aria-label': groupLabel(block, group, groupIdx, enMap, jaMap),
+        dataset: { groupId: group.id, status: group.status },
         onClick: () => {
           if (store.state.selectedGroupId !== group.id) {
             store.selectGroup(group.id);
@@ -889,8 +896,10 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       }
 
       // Group Footer: Status, Memo toggle, Deterministic Hints
-      const statusButtons = renderStatusButtons(group.status, (status) =>
-        store.setGroupStatus(block.id, group.id, status),
+      const statusButtons = renderStatusButtons(
+        group.status,
+        (status) => store.setGroupStatus(block.id, group.id, status),
+        groupLabel(block, group, groupIdx, enMap, jaMap),
       );
 
       const groupLiteralText =
@@ -939,14 +948,14 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
       const footer = el('div', { className: 'group-footer' }, [
         el('div', { className: 'group-status-controls' }, [
           statusButtons,
-          el('button', {
+          el('button', lockIfAutomation({
             type: 'button',
             className: `btn btn-xs${group.tempNoOmission ? ' is-temp-checked' : ''}`,
             'aria-pressed': group.tempNoOmission ? 'true' : 'false',
             textContent: group.tempNoOmission ? '✓ 訳漏れなし（一時記録）' : '訳漏れなし(仮)',
             title: '「確認済」にする前の一時チェックとして、この枠に訳漏れがないことを記録します（Tキーでも切替可）',
             onClick: () => store.toggleGroupTempNoOmission(block.id, group.id),
-          }),
+          })),
           el('button', {
             type: 'button',
             className: `btn btn-xs${clauseOpen || clausePairs.length > 0 ? ' is-clause-active' : ''}`,
@@ -1298,6 +1307,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
           el('button', {
             type: 'button',
             className: `segmented-btn${state.filterStatus === val ? ' is-active' : ''}`,
+            'aria-pressed': state.filterStatus === val ? 'true' : 'false',
             textContent: label,
             onClick: () => store.setFilterStatus(val),
           }),
@@ -1309,6 +1319,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
         el('button', {
           type: 'button',
           className: `segmented-btn${state.layoutMode === 'columns' ? ' is-active' : ''}`,
+          'aria-pressed': state.layoutMode === 'columns' ? 'true' : 'false',
           textContent: '左右2列',
           onClick: () => store.setLayoutMode('columns'),
         }),
@@ -1317,6 +1328,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
         el('button', {
           type: 'button',
           className: `segmented-btn${state.layoutMode === 'stacked' ? ' is-active' : ''}`,
+          'aria-pressed': state.layoutMode === 'stacked' ? 'true' : 'false',
           textContent: '上下2段',
           onClick: () => store.setLayoutMode('stacked'),
         }),
@@ -1395,6 +1407,8 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
               type: 'button',
               className: `sidebar-block-item${isActive ? ' is-active' : ''}`,
               dataset: { blockId: blk.id },
+              'aria-current': isActive ? 'true' : null,
+              title: shortenSidebarPreview(previewText).title,
               onClick: () => {
                 if (blk.groups[0]) store.selectGroup(blk.groups[0].id);
                 scrollToBlockOrGroup(blk.id, blk.groups[0]?.id);
@@ -1411,7 +1425,10 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
                   textContent: `${done}/${blk.groups.length}${hasFlag ? ' ⚠' : ''}`,
                 }),
               ]),
-              el('div', { className: 'sidebar-block-preview', textContent: previewText }),
+              el('div', {
+                className: 'sidebar-block-preview',
+                textContent: shortenSidebarPreview(previewText).text,
+              }),
             ],
           ),
         );
@@ -1464,7 +1481,10 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
           )?.id || null
         : null;
       for (const item of sidebarList.querySelectorAll('.sidebar-block-item')) {
-        item.classList.toggle('is-active', item.dataset.blockId === activeBlockId);
+        const nowActive = item.dataset.blockId === activeBlockId;
+        item.classList.toggle('is-active', nowActive);
+        if (nowActive) item.setAttribute('aria-current', 'true');
+        else item.removeAttribute('aria-current');
       }
       keepGroupInPlace(blocksViewport, blocksList, state.selectedGroupId, () => {
         for (const grpEl of blocksList.querySelectorAll('.alignment-group')) {
@@ -1474,15 +1494,7 @@ export function mountWorkspace(rootEl, store, onOpenImportSample) {
     }
 
     // Toasts
-    toastRegion.textContent = '';
-    for (const toast of state.toastQueue) {
-      toastRegion.appendChild(
-        el('div', {
-          className: `toast${toast.isError ? ' is-error' : ''}`,
-          textContent: toast.message,
-        }),
-      );
-    }
+    renderToasts(toastRegion, state.toastQueue, (id) => store.dismissToast(id));
   }
 
   function findSelectedSentenceElement(range) {
