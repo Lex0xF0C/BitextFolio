@@ -4,6 +4,8 @@ All notable changes to BitextFolio are recorded in this file (newest first). Rel
 
 ## Unreleased
 
+- Disabled buttons (including the ones locked in automation mode `?mode=agent`) now show the not-allowed cursor instead of the pointer, and no longer react to hover. Test: `tests/disabled-cursor.test.js`.
+
 - Automation-friendly changes (people's screen and steps unchanged; guide: `docs/automation.md`). New import modes 「交互対訳（位置で対応）」 (pairs by order, so a Latin-only Japanese paragraph no longer shifts later pairs) and 「2列（英文<Tab>和文）」 (TSV, `.tsv` accepted); the import preview names paragraphs `#n` and shows where the EN/JA order first breaks. 「JSON / XLIFF入出力」 can show the export as text (with copy) and read pasted JSON / XLIFF. Automation mode `?mode=agent` (not saved): status changes, 「すべて確認済」, 「整合OK」, 「訳漏れなし(仮)」 and 「許容・非表示」 are locked, single-key shortcuts are ignored, new memos start with 「[自動] 」. Dialogs are named and keep focus; labels are tied to fields; segmented buttons report `aria-pressed`; blocks, groups, status buttons, hint buttons and document rows have names; the selected sidebar item has `aria-current`; error toasts stay until closed; `#block=12` opens a block and the address follows the selection. Saved data format unchanged. Tests: `tests/automation.test.js`, `tests/ui-a11y.test.js`, `tests/ui-automation.test.js`.
 
 - New 「▲ 上部を畳む」 toggle in the header (Shift+T): folds the header and toolbar and hides the 確認ポイント bar to give the text about 80px more height; shows ⚠ while the hidden bar has items. Saved as a setting. Tests: `tests/ui-shell.test.js`.

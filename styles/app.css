@@ -1970,3 +1970,16 @@ mark.sentence-marker .tm-term-match.is-typo {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
 }
+
+/* Disabled buttons never look clickable, whatever their own class sets
+   (covers the automation-mode locks on status, segmented and hint buttons). */
+button:disabled,
+button:disabled.is-active {
+  cursor: not-allowed;
+}
+
+.status-toggle-btn:disabled:not(.is-active):hover,
+.segmented-btn:disabled:hover {
+  color: var(--text-muted);
+  background-color: transparent;
+}
