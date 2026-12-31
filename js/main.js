@@ -3,12 +3,23 @@
  */
 
 import { SAMPLE_SOURCE_TEXT } from './core/document-builder.js';
+import { isAutomationModeRequested, isKeyAllowedInAutomationMode } from './core/automation.js';
 import { createAppStore } from './state/store.js';
+import { installLocationHash } from './ui/location-hash.js';
+import {
+  installMemoPrefixer,
+  renderAutomationBanner,
+  setAutomationActive,
+} from './ui/automation-mode.js';
 import { mountModals } from './ui/modals.js';
 import { mountWorkspace } from './ui/workspace.js';
 
 const rootEl = document.getElementById('app');
-const store = createAppStore();
+// Automation mode (?mode=agent): see js/ui/automation-mode.js. Not saved; a reload
+// without the parameter returns to the normal screen.
+const automationMode = isAutomationModeRequested(window.location);
+setAutomationActive(automationMode);
+const store = createAppStore({ automationMode });
 
 const workspace = mountWorkspace(rootEl, store, async () => {
   await store.createNewProject({
@@ -16,6 +27,12 @@ const workspace = mountWorkspace(rootEl, store, async () => {
     rawText: SAMPLE_SOURCE_TEXT,
   });
 });
+
+if (automationMode) {
+  rootEl.classList.add('is-automation-mode');
+  rootEl.prepend(renderAutomationBanner());
+  installMemoPrefixer(document);
+}
 
 const modals = mountModals(workspace.modalRoot, store, (blockId, groupId) => {
   store.closeModal();
@@ -57,6 +74,9 @@ document.addEventListener('keydown', (e) => {
   }
 
   if (store.state.activeModal) return;
+
+  // In automation mode, text sent to the wrong element must not act as a shortcut.
+  if (automationMode && !isKeyAllowedInAutomationMode(e)) return;
 
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -192,4 +212,9 @@ if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.st
   navigator.storage.persist().catch(() => {});
 }
 
-store.init();
+// After the saved documents are loaded, follow an address such as #block=12 (and keep the
+// address in step with the selected group from then on).
+store.init().then(() => {
+  const locationHash = installLocationHash({ store, workspace });
+  requestAnimationFrame(() => locationHash.applyFromLocation());
+});

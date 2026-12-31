@@ -111,6 +111,7 @@ Not immediately fatal if broken, but do not depart from them without a reason.
 | "not found", "detected", "suspected", "candidate", "hint", "matched" (statements of fact) | "correct", "no problem", "OK", "passed", "approved", "auto-verified", "inconsistent" as a bare conclusion |
 
 - Buttons that represent a **human action** ("Mark verified", "✓ clauses match") may use confirming words, because the human is acting.
+- **Browser automation** (agents, scripted tests) must use automation mode (`?mode=agent`) and follow `docs/automation.md`. In that mode, operations that record a human judgment (statuses, 「すべて確認済」, 「整合OK」, 「訳漏れなし(仮)」, 「許容・非表示」) are locked in the UI and refused in the store. Keep any new judgment control behind `lockIfAutomation()` (`js/ui/automation-mode.js`) and a store guard. The mode cannot tell a person from an agent; it prevents mistakes, it is not access control.
 - Green and `✓` (`--status-verified-*`) are **reserved for human-set states**. Never use them for machine findings such as glossary matches.
 - Labels containing "auto" (e.g., "auto-align with hints") must make clear the result is a **suggestion** only.
 - Keep a permanent, visible note that "no warnings does not mean no problems" (e.g., at the top of the help dialog).
@@ -192,6 +193,7 @@ Requires Node.js 20+. Do not test via `file://` (ES Modules fail to load); serve
    - Undo / redo: split a sentence, press Ctrl+Z (outside text fields) and Ctrl+Shift+Z; the ↶ / ↷ buttons follow.
    - Click a group: its sentence actions appear and the text does not jump; status buttons 未読 / 読了 / 確認済 / 要確認 work. At ≤960px width the sidebar starts closed and 目次切替 opens it over a backdrop; at ≤1280px the header links are under 「メニュー ▾」.
    - Fold the top area with 「▲ 上部を畳む」 (or Shift+T): header and toolbar shrink, the 確認ポイント bar hides, the button shows ⚠ while warnings exist, and the choice survives a reload.
+   - Import dialog focus and preview (#n warnings, 位置で対応, 2列 TSV), JSON / XLIFF text export and paste import, `?mode=agent` locks, `#block=5` navigation (details in `docs/manual-checklist.md`).
 
 ---
 

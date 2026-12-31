@@ -4,6 +4,23 @@ Architectural and algorithmic decisions for BitextFolio, including rationale, nu
 
 ---
 
+## 2026-12-31 — Automation-friendly changes (owner approved the proposal "BitextFolio 自動操作に向けた改善提案", E1–E14)
+
+- **Automation mode (`?mode=agent`)**: opt-in by URL only, not saved. Disables and refuses (in the store) every operation that records a human judgment: status changes, 「すべて確認済」, 「整合OK」 on clause pairs, 「訳漏れなし(仮)」, and 「許容・非表示」. Single-key shortcuts are ignored (Escape and Ctrl+Z / Ctrl+Y stay). New memos start with 「[自動] 」; a memo a person wrote earlier is never relabelled. Owner decisions (2026-12-31): stop all four status buttons (未読 / 読了 / 確認済 / 要確認, because 読了 and 要確認 also read as a person's mark); mark memos with a prefix instead of a new data field; enter by URL only.
+  - **Limit**: a page cannot tell a person's click from an agent's click (both are trusted events). The mode prevents mistakes by an agent that opts in; it is not access control. P1 is strengthened, not changed.
+  - **Rejected**: detecting automation (`navigator.webdriver` etc.; unreliable and would penalise assistive tools); a saved setting (a person could stay locked out without noticing); a new `setBy` field on statuses (schema change for a guard that cannot be enforced anyway).
+- **Position-based pairing (「交互対訳（位置で対応）」)**: pairs paragraphs by order only. Reason: on 2026-12-30 an agent import of a paper shifted every pair after a Japanese paragraph made only of Latin letters (references, names, `NIS2`), because the default pairing follows the character-ratio language detection. Language detection is not used for pairing in this mode. Character-type notes (an English position classified as Japanese; a Japanese position with no Japanese characters that differs from its English paragraph) are shown in the import preview only, never stored as block warnings, so no dismissal path is needed (P2). The automatic mode stays the default (owner decision).
+- **Import preview by paragraph number**: warnings show `#n`, language toggles are named 「#n の言語を切替（現在: …）」, and the first place where the EN, JA, EN, JA order breaks is shown with buttons to jump there or switch to position-based pairing. The preview lists at most 400 paragraphs (all are imported); beyond that the DOM gets slow and the list is not useful to read.
+- **Two-column TSV import (「2列（英文<Tab>和文）」)**: one row per pair, spreadsheet-style quoting. Rows are paired by position; extra columns are reported and ignored.
+- **Text export / import**: the JSON / XLIFF dialog can show the same content as the download in a read-only textarea and copy it, and can read pasted JSON or XLIFF. Reason: downloads cannot always be retrieved (remote browsers used for automation, locked-down PCs). The clipboard is local (P4).
+- **Names and states**: blocks are named regions, groups are named groups with `data-status`, status button groups and hint dismiss buttons name their target, document rows in the JSON / XLIFF dialog name the document, segmented buttons report `aria-pressed` (the status filter was a `tablist` without tabs; now a button group), the selected sidebar item has `aria-current`, the main area is named 「対訳本文」. Sidebar previews keep the first 40 characters in the button (the full text is in `title`); the screen already showed them with an ellipsis, but with 274 blocks the full texts made the accessibility tree about 110,000 characters long.
+- **Dialogs**: named after their heading, focus moves to the first field when opened, Tab stays inside, focus returns to the opener on close (same behaviour as the confirmation dialog). Labels are tied to their fields.
+- **Error toasts stay until closed** (role="alert", 「閉じる」), at most 3, the same message once. Info toasts still disappear after 3.4 s.
+- **Address fragment**: `#block=12` or `#block=12&group=<id>` selects and scrolls there on load and on `hashchange`; the fragment follows the selected group via `history.replaceState` (no history entry per j / k step). The fragment is not sent to the server (P4).
+- **Not done**: Playwright (a new dev dependency needs owner approval); jsdom tests cover the new behaviour instead (`tests/ui-a11y.test.js`, `tests/ui-automation.test.js`, `tests/automation.test.js`).
+
+---
+
 ## 2026-12-12 — Fold the top area to enlarge the text area (owner request)
 
 - **Decision**: a header toggle 「▲ 上部を畳む」 / 「▼ 上部を表示」 (also Shift+T outside text fields) folds the top area: header 56px -> 40px, toolbar padding and control heights reduced, and the 確認ポイント warning bar hidden. At 1440x800 the text viewport starts at 75px instead of 153px; at 1100px at 109px instead of 198px. The choice is saved as the `compactChrome` setting (absent in old data = not folded).

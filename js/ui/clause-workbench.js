@@ -4,6 +4,7 @@
  * Takes explicit data and callbacks; closes over no shared UI state.
  */
 
+import { lockIfAutomation } from './automation-mode.js';
 import {
   findWaitingClausePairId,
   suggestDeterministicClauseChunks,
@@ -206,13 +207,13 @@ export function renderClauseWorkbench({
               className: 'sentence-id tabular-nums',
               textContent: `文節 #${pIdx + 1}`,
             }),
-            el('button', {
+            el('button', lockIfAutomation({
               type: 'button',
               className: `btn btn-xs${pair.checked ? ' is-clause-ok' : ''}`,
               'aria-pressed': pair.checked ? 'true' : 'false',
               textContent: pair.checked ? '✓ 整合OK' : '整合OKにする',
               onClick: () => store.toggleClausePairChecked(block.id, group.id, pair.id),
-            }),
+            })),
           ]),
           el('div', { className: 'clause-pair-header-right' }, [
             noteInput,

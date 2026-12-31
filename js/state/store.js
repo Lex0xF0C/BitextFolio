@@ -56,10 +56,17 @@ import {
   setSetting,
 } from '../storage/indexed-db.js';
 import { createSaveTracker } from './save-tracker.js';
+import { AUTOMATION_BLOCKED_MESSAGE, withAutomationMemoPrefix } from '../core/automation.js';
 
 const SAVE_DEBOUNCE_MS = 280;
 
-export function createAppStore() {
+/**
+ * @param {{ automationMode?: boolean }} [options]
+ *   automationMode: see js/ui/automation-mode.js. Operations that record a human judgment
+ *   are refused while it is on.
+ */
+export function createAppStore(options = {}) {
+  const automationMode = Boolean(options.automationMode);
   const listeners = new Set();
   let saveTimer = null;
   let pendingSaveProject = null;
@@ -108,7 +115,18 @@ export function createAppStore() {
     tmRecords: [], // legacy sentence-level records if any remain in IndexedDB
     tmRevision: 0,
     toastQueue: [],
+    automationMode,
   };
+
+  /**
+   * Refuses an operation that records a human judgment while automation mode is on.
+   * @returns {boolean} true when the caller must stop.
+   */
+  function blockedInAutomationMode() {
+    if (!automationMode) return false;
+    showToast(AUTOMATION_BLOCKED_MESSAGE, true);
+    return true;
+  }
 
   function notify() {
     for (const fn of listeners) {
@@ -116,14 +134,35 @@ export function createAppStore() {
     }
   }
 
+  // Error toasts stay until the user closes them (an error read only for 3.4 s is easy to
+  // miss, for people and for scripts alike). The same error message is shown once.
+  // At most MAX_ERROR_TOASTS errors are kept; the oldest is dropped first.
+  const MAX_ERROR_TOASTS = 3;
   function showToast(message, isError = false) {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    state.toastQueue = [...state.toastQueue, { id, message, isError }];
+    if (isError) {
+      const others = state.toastQueue.filter((t) => !(t.isError && t.message === message));
+      const errors = others.filter((t) => t.isError);
+      const dropIds = new Set(
+        errors.slice(0, Math.max(0, errors.length - (MAX_ERROR_TOASTS - 1))).map((t) => t.id),
+      );
+      state.toastQueue = [...others.filter((t) => !dropIds.has(t.id)), { id, message, isError: true }];
+      notify();
+      return;
+    }
+    state.toastQueue = [...state.toastQueue, { id, message, isError: false }];
     notify();
     setTimeout(() => {
       state.toastQueue = state.toastQueue.filter((t) => t.id !== id);
       notify();
     }, 3400);
+  }
+
+  function dismissToast(toastId) {
+    const next = state.toastQueue.filter((t) => t.id !== toastId);
+    if (next.length === state.toastQueue.length) return;
+    state.toastQueue = next;
+    notify();
   }
 
   function getActiveProject() {
@@ -314,6 +353,7 @@ export function createAppStore() {
     },
     init,
     showToast,
+    dismissToast,
     getActiveProject,
     flushPendingSave,
     undo: () => applyHistoryStep(undoStep, 'undo'),
@@ -630,6 +670,7 @@ export function createAppStore() {
       });
     },
     setGroupStatus(blockId, groupId, status) {
+      if (blockedInAutomationMode()) return;
       state.selectedGroupId = groupId;
       updateActiveProject((proj) => {
         const blocks = proj.blocks.map((blk) => {
@@ -653,13 +694,18 @@ export function createAppStore() {
         notify();
       }
     },
-    setGroupMemo(blockId, groupId, memo) {
+    setGroupMemo(blockId, groupId, rawMemo) {
       mutateBlock(blockId, (blk) => {
-        const groups = blk.groups.map((g) => (g.id === groupId ? { ...g, memo } : g));
+        const groups = blk.groups.map((g) => {
+          if (g.id !== groupId) return g;
+          const memo = automationMode ? withAutomationMemoPrefix(rawMemo, g.memo) : rawMemo;
+          return { ...g, memo };
+        });
         return { ...blk, groups };
       }, false, { coalesceKey: `memo:${groupId}` });
     },
     toggleGroupTempNoOmission(blockId, groupId, forceValue = null) {
+      if (blockedInAutomationMode()) return;
       state.selectedGroupId = groupId;
       let nextChecked = false;
       updateActiveProject((proj) => {
@@ -739,6 +785,7 @@ export function createAppStore() {
       showToast(lang === 'ja' ? '和文の文節をペアに紐付けました' : '英文の文節をペアに紐付けました');
     },
     toggleClausePairChecked(blockId, groupId, pairId, forceVal = null) {
+      if (blockedInAutomationMode()) return;
       mutateBlock(blockId, (blk) =>
         toggleClausePairCheckedInGroup(blk, groupId, pairId, forceVal),
       );
@@ -778,6 +825,7 @@ export function createAppStore() {
       showToast('文のテキストを更新しました（他の対応関係はそのまま維持されています）');
     },
     async setBlockAllStatus(blockId, status) {
+      if (blockedInAutomationMode()) return;
       mutateBlock(
         blockId,
         (blk) => {
@@ -1037,6 +1085,7 @@ export function createAppStore() {
       notify();
     },
     dismissHint(hintId) {
+      if (blockedInAutomationMode()) return;
       updateActiveProject((proj) => ({
         ...proj,
         dismissedHints: { ...(proj.dismissedHints || {}), [hintId]: true },

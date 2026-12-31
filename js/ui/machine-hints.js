@@ -7,6 +7,7 @@
  * Pure rendering: takes data plus callbacks, closes over no shared state.
  */
 
+import { lockIfAutomation } from './automation-mode.js';
 import { el } from './render-helpers.js';
 
 /**
@@ -42,13 +43,14 @@ export function renderGlossaryStrip(glossaryCheck, { onDismiss, onRestore }) {
           className: 'glossary-typo-line',
           textContent: `⚠ 誤記・脱字の疑い: 「${item.span.text}」 (${item.span.diffSummary} / 登録: ${item.entry.enHeadword} ⇔ ${item.span.term})`,
         }),
-        el('button', {
+        el('button', lockIfAutomation({
           type: 'button',
           className: 'btn btn-xs',
           textContent: '許容・非表示',
+          'aria-label': `誤記・脱字の疑い「${item.span.text}」を許容・非表示`,
           title: '誤検出または意図的な表現として非表示にします（後で復元できます）',
           onClick: () => onDismiss(item.hintId),
-        }),
+        })),
       ]),
     );
   }
@@ -108,13 +110,14 @@ export function renderHintsStrip(hintCheck, { onDismiss, onRestore }) {
           }),
           el('span', { textContent: ` ${h.detail}` }),
         ]),
-        el('button', {
+        el('button', lockIfAutomation({
           type: 'button',
           className: 'btn btn-xs',
           textContent: '許容・非表示',
+          'aria-label': `${h.title}を許容・非表示`,
           title: 'このヒントを確認済みとして非表示にします（後で復元できます）',
           onClick: () => onDismiss(h.id),
-        }),
+        })),
       ]),
     );
   }
